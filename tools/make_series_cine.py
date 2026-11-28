@@ -38,7 +38,7 @@ def text_png(path, lines_spec, box_y, shade=True):
     if shade == 'box' and drawn:
         x0 = min(x for _, _, _, x, _ in drawn) - 34; x1 = max(x + d.textlength(l, font=f) for l, f, _, x, _ in drawn) + 34
         y0 = drawn[0][4] - 22; y1 = drawn[-1][4] + int(drawn[-1][1].size * 1.32) + 14
-        bx = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ImageDraw.Draw(bx).rounded_rectangle([x0, y0, x1, y1], radius=28, fill=(18, 10, 32, 150))
+        bx = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ImageDraw.Draw(bx).rounded_rectangle([x0, y0, x1, y1], radius=28, fill=(18, 10, 32, 175))
         im = Image.alpha_composite(im, bx); d = ImageDraw.Draw(im)
     if shade and drawn:
         sh = Image.new('RGBA', (W, H), (0, 0, 0, 0)); sd = ImageDraw.Draw(sh)
@@ -50,11 +50,14 @@ def text_png(path, lines_spec, box_y, shade=True):
     im.save(path)
 
 def spoken(r):
+    r = {k: (v.replace('LORD', 'Lord') if isinstance(v, str) else v) for k, v in r.items()}  # her rule: Lord, not LORD
     return [('hook', r['hook']), ('thought', r['thought']), ('verse', r['verse']), ('ref', r['ref'].replace(':', ', verse ', 1)), ('think', 'Think on this. ' + r['think'])]
 
 reels = [r for r in D['reels'] if r['topic'] == TOPIC]; TOT = len(reels)
 cues = sorted([os.path.join(MUS, d, 'out', f) for d in os.listdir(MUS) for f in os.listdir(os.path.join(MUS, d, 'out')) if f.endswith('.wav')]) if os.path.isdir(MUS) else []
+ONLY = [int(x) for x in os.environ.get('ONLY', '').split(',') if x]  # optional: re-render only these parts
 for n, r in enumerate(reels, 1):
+    if ONLY and n not in ONLY: continue
     i = r['i']; a = os.path.join(ROOT, 'assets', 'reels-founder', '%d.mp3' % i)
     pics = [os.path.join(IMG, '%d_%d.webp' % (i, k)) for k in (0, 1)]
     pics = [p for p in pics if os.path.exists(p)]
@@ -64,17 +67,36 @@ for n, r in enumerate(reels, 1):
     vw = os.path.join(wd, 'v.wav')
     run(['ffmpeg', '-y', '-v', 'error', '-i', a, '-af', 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,highpass=f=70,loudnorm=I=-16:TP=-1.5', '-ar', '48000', '-ac', '1', vw])
     vd = dur(vw); V0 = 1.6; body = V0 + vd + 0.8; END = 5.0; total = body + END
-    # background: optional moving shot (AI image-to-video), then picture A (slow push in), picture B (slow pan); 1 s crossfades
-    clips = []; mv = os.path.join(IMG, '%d_m.mp4' % i); md = 0.0
-    if os.path.exists(mv):
-        md = min(7.0, body * 0.35); out = os.path.join(wd, 'mv.mp4')
+    # background: FULL MOTION when moving clips exist (IMG/<i>_v0..5.mp4); otherwise moving opener + slow-moving pictures
+    clips = []
+    vids = [os.path.join(IMG, '%d_v%d.mp4' % (i, k)) for k in range(6)]; vids = [v for v in vids if os.path.exists(v)]
+    if len(vids) >= 3:
+        raw = sum(dur(v) for v in vids); need = body + (len(vids) - 1) * 0.6
+        slow = max(1.0, min(1.6, need / raw))
+        for k, v in enumerate(vids):
+            out = os.path.join(wd, 'v%d.mp4' % k); dd = dur(v) * slow
+            run(['ffmpeg', '-y', '-v', 'error', '-i', v, '-vf', "setpts=PTS*%.3f,minterpolate=fps=%d:mi_mode=blend,scale=%d:%d:force_original_aspect_ratio=increase:flags=lanczos,crop=%d:%d,unsharp=5:5:0.6,eq=contrast=1.04:saturation=1.06,vignette=PI/5,setsar=1" % (slow, FPS, W, H, W, H),
+                 '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', out])
+            clips.append((out, dd))
+        tot = sum(d for _, d in clips) - (len(clips) - 1) * 0.6
+        k = 0
+        while tot < body + 0.5:  # loop clips (reversed for a natural back-and-forth) until the voice is covered
+            src, dd = clips[k % len(vids)]; rv = os.path.join(wd, 'r%d.mp4' % k)
+            run(['ffmpeg', '-y', '-v', 'error', '-i', src, '-vf', 'reverse', '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', rv])
+            clips.append((rv, dd)); tot += dd - 0.6; k += 1
+        XF = 0.6
+    else:
+      XF = 1.0
+      mv = os.path.join(IMG, '%d_m.mp4' % i); md = 0.0
+      if os.path.exists(mv):
+        md = min(5.2, body * 0.3); out = os.path.join(wd, 'mv.mp4')
         try:
-            run(['ffmpeg', '-y', '-v', 'error', '-i', mv, '-vf', "setpts=PTS*%.3f,scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,fps=%d,eq=contrast=1.04:saturation=1.06,vignette=PI/5" % (md / max(0.5, dur(mv)), W, H, W, H, FPS),
+            run(['ffmpeg', '-y', '-v', 'error', '-i', mv, '-vf', "setpts=PTS*%.3f,minterpolate=fps=%d:mi_mode=blend,scale=%d:%d:force_original_aspect_ratio=increase:flags=lanczos,crop=%d:%d,unsharp=5:5:0.6,eq=contrast=1.04:saturation=1.06,vignette=PI/5,setsar=1" % (md / max(0.5, dur(mv)), FPS, W, H, W, H),
                  '-t', '%.3f' % md, '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', out])
             clips.append((out, md))
         except Exception: md = 0.0
-    rest = body - md + (1 if md else 0); each = (rest + (len(pics) - 1)) / len(pics)
-    for k, p in enumerate(pics):
+      rest = body - md + (1 if md else 0); each = (rest + (len(pics) - 1)) / len(pics)
+      for k, p in enumerate(pics):
         dd = each
         src = os.path.join(wd, 'p%d.png' % k); Image.open(p).convert('RGB').resize((W, H), Image.LANCZOS).save(src)
         fr = int(dd * FPS)
@@ -82,16 +104,16 @@ for n, r in enumerate(reels, 1):
         x = "iw/2-(iw/zoom/2)" if k == 0 else "(iw-iw/zoom)*on/%d" % fr
         out = os.path.join(wd, 'bg%d.mp4' % k)
         run(['ffmpeg', '-y', '-v', 'error', '-loop', '1', '-i', src, '-vf',
-             "scale=2160:3840,zoompan=z='%s':x='%s':y='ih/2-(ih/zoom/2)':d=%d:s=%dx%d:fps=%d,eq=contrast=1.04:saturation=1.06,vignette=PI/5" % (z, x, fr, W, H, FPS),
+             "scale=2160:3840,zoompan=z='%s':x='%s':y='ih/2-(ih/zoom/2)':d=%d:s=%dx%d:fps=%d,eq=contrast=1.04:saturation=1.06,vignette=PI/5,setsar=1" % (z, x, fr, W, H, FPS),
              '-t', '%.3f' % dd, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', out])
         clips.append((out, dd))
     bg = os.path.join(wd, 'bg.mp4')
     if len(clips) > 1:
         ins0 = sum([['-i', c] for c, _ in clips], []); fc0 = ''; last0 = '0:v'; off = 0.0
         for k in range(1, len(clips)):
-            off += clips[k - 1][1] - 1
-            fc0 += '[%s][%d:v]xfade=transition=fade:duration=1:offset=%.3f[y%d];' % (last0, k, off, k); last0 = 'y%d' % k
-        run(['ffmpeg', '-y', '-v', 'error', *ins0, '-filter_complex', fc0 + '[%s]format=yuv420p[v]' % last0, '-map', '[v]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', bg])
+            off += clips[k - 1][1] - XF
+            fc0 += '[%s][%d:v]xfade=transition=fade:duration=%.2f:offset=%.3f[y%d];' % (last0, k, XF, off, k); last0 = 'y%d' % k
+        run(['ffmpeg', '-y', '-v', 'error', *ins0, '-filter_complex', fc0 + '[%s]format=yuv420p,setsar=1[v]' % last0, '-map', '[v]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', bg])
     else: os.replace(clips[0][0], bg)
     # overlays: top label, hook title, timed captions, verse reference, end card
     ov = []
@@ -116,7 +138,9 @@ for n, r in enumerate(reels, 1):
             else: spec = [(g, SANS, 72, CREAM, 1.2)]
             text_png(os.path.join(wd, name), spec, 1320, shade='box'); ov.append((name, t, t + gd)); t += gd
     # end card (full frame)
-    e = Image.open(os.path.join(wd, 'p%d.png' % (len(pics) - 1))).convert('RGB').filter(ImageFilter.GaussianBlur(18))
+    pe = os.path.join(wd, 'p%d.png' % (len(pics) - 1))
+    if not os.path.exists(pe): Image.open(pics[-1]).convert('RGB').resize((W, H), Image.LANCZOS).save(pe)
+    e = Image.open(pe).convert('RGB').filter(ImageFilter.GaussianBlur(18))
     e = Image.blend(e, Image.new('RGB', (W, H), (30, 22, 48)), 0.55); e.save(os.path.join(wd, 'endbg.png'))
     text_png(os.path.join(wd, 'end.png'), [('Watch the full message', SER, 78, CREAM, 1.2), (CREDIT, SANS, 42, GOLD, 1.45), (' ', SANS, 30, CREAM, 1.0),
               ('More Wisdom Reels in the Community Covenant app', SANS, 40, CREAM, 1.35), ('covenant.crispusmundo.com', SANS, 46, GOLD, 1.4), (' ', SANS, 30, CREAM, 1.0),
@@ -136,7 +160,7 @@ for n, r in enumerate(reels, 1):
     ins = ['-i', bg, '-loop', '1', '-t', '%.3f' % END, '-i', os.path.join(wd, 'endbg.png')]
     for name, _, _ in ov: ins += ['-loop', '1', '-framerate', str(FPS), '-t', '%.3f' % body, '-i', os.path.join(wd, name)]
     ins += ['-i', os.path.join(wd, 'end.png'), '-i', mix]
-    fc = '[0:v]trim=duration=%.3f,setpts=PTS-STARTPTS,fps=%d[b0];[1:v]fps=%d,format=yuv420p[e0];' % (body, FPS, FPS)
+    fc = '[0:v]trim=duration=%.3f,setpts=PTS-STARTPTS,fps=%d,setsar=1[b0];[1:v]fps=%d,format=yuv420p,setsar=1[e0];' % (body, FPS, FPS)
     last = 'b0'
     for k, (name, s0, s1) in enumerate(ov):
         fc += '[%d:v]format=rgba,fade=t=in:st=%.2f:d=0.25:alpha=1,fade=t=out:st=%.2f:d=0.25:alpha=1[o%d];[%s][o%d]overlay=0:0:enable=\'between(t,%.3f,%.3f)\'[x%d];' % (
@@ -145,6 +169,6 @@ for n, r in enumerate(reels, 1):
     ei = len(ov) + 2
     fc += '[e0][%d:v]overlay=0:0[e1];[%s][e1]concat=n=2:v=1[v]' % (ei, last)
     out = os.path.join(OUT, '%s_part%d.mp4' % (TOPIC.lower().replace(' ', '_'), n)); tmp = out + '.tmp.mp4'
-    run(['ffmpeg', '-y', '-v', 'error', *ins, '-filter_complex', fc, '-map', '[v]', '-map', '%d:a' % (ei + 1),
+    run(['ffmpeg', '-y', '-v', 'warning', *ins, '-filter_complex', fc, '-map', '[v]', '-map', '%d:a' % (ei + 1),
          '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', tmp])
     os.replace(tmp, out); print('done', out, '%.1fs' % total, flush=True)
