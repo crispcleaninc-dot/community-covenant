@@ -9,7 +9,7 @@ ROOT = os.path.join(os.path.dirname(__file__), '..')
 IMG, OUT = sys.argv[1:3]; MUS = sys.argv[3] if len(sys.argv) > 3 else '/home/claude/mus'
 os.makedirs(OUT, exist_ok=True)
 D = json.load(open(os.path.join(os.path.dirname(__file__), 'share_data.json')))
-GF = '/usr/share/fonts/truetype/google-fonts/'
+GF = os.environ.get('GF', '/usr/share/fonts/truetype/google-fonts/')
 SER, SERI, SANS, SANSL = GF + 'Lora-Variable.ttf', GF + 'Lora-Italic-Variable.ttf', GF + 'Poppins-Bold.ttf', GF + 'Poppins-Light.ttf'
 GOLD, CREAM = (241, 217, 153), (250, 245, 235)
 W, H, FPS = 1920, 1080, 30
@@ -47,6 +47,8 @@ def spoken(r):
     return [('hook', r['hook']), ('thought', r['thought']), ('verse', r['verse']), ('ref', r['ref']), ('think', 'Think on this. ' + r['think'])]
 ENC = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', str(FPS), '-g', str(FPS * 4)]
 reels = [r for r in D['reels'] if r['i'] < 266]
+if os.environ.get('SHARD'):  # SHARD=k/N renders every Nth reel (for parallel runners)
+    k_, n_ = map(int, os.environ['SHARD'].split('/')); reels = [r for r in reels if r['i'] % n_ == k_]
 segs = []
 for n, r in enumerate(reels):
     i = r['i']; out = os.path.join(OUT, 's%03d.mp4' % i)
