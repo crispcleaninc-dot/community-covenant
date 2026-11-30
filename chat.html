@@ -22,6 +22,7 @@
   header a{color:#c9a961}
   main{flex:1;width:100%;max-width:620px;margin:0 auto;padding:14px 14px 0;display:flex;flex-direction:column}
   #thread{flex:1;overflow-y:auto;padding:6px 2px 12px}
+  .typing .dots{display:inline-flex;gap:5px;padding:6px 2px}.typing .dots i{width:8px;height:8px;border-radius:50%;background:#8a7fa3;animation:ccDot 1.2s infinite}.typing .dots i:nth-child(2){animation-delay:.2s}.typing .dots i:nth-child(3){animation-delay:.4s}@keyframes ccDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
   .m{max-width:82%;padding:10px 14px;border-radius:16px;margin:6px 0;line-height:1.45;white-space:pre-wrap;word-wrap:break-word}
   .m.me{margin-left:auto;background:var(--plum);color:#fff;border-bottom-right-radius:4px}
   .m.team{background:var(--card);border:1px solid var(--border);border-bottom-left-radius:4px}
@@ -60,7 +61,7 @@
   <div class="bar">
     <div class="msg" id="err"></div>
     <div class="row"><textarea id="tx" placeholder="Type your message…" aria-label="Message"></textarea><button id="send" onclick="send()">Send</button></div>
-    <p class="note">Messages go to the Community Covenant care team. For emergencies call 911, or call or text 988.</p>
+    <p class="note">Covenant Care (AI) answers right away, and a person from our care team reads every message. For emergencies call 911, or call or text 988.</p>
   </div>
 </main>
 <script>
@@ -95,18 +96,23 @@
     var name = me ? me.name : document.getElementById('nm').value.trim();
     if (!me && (!name || !/@/.test(email))) { err.textContent = 'Please add your name and email so we can answer you.'; return; }
     b.disabled = true;
+    // show their message and a "typing" bubble right away, so it never feels like silence
+    var t = document.getElementById('thread'), mine = document.createElement('div'), typing = document.createElement('div');
+    mine.className = 'm me'; mine.innerHTML = '<span class="who">You &middot; now</span>' + esc(msg);
+    typing.className = 'm team typing'; typing.innerHTML = '<span class="who">Covenant Care</span><span class="dots"><i></i><i></i><i></i></span>';
+    t.appendChild(mine); t.appendChild(typing); t.scrollTop = t.scrollHeight; tx.value = '';
     google.script.run.withSuccessHandler(function (r) {
-      b.disabled = false;
-      if (!r || !r.success) { err.textContent = (r && r.message) || 'Not sent — please try again.'; return; }
-      tx.value = '';
+      b.disabled = false; typing.remove();
+      if (!r || !r.success) { mine.remove(); tx.value = msg; err.textContent = (r && r.message) || 'Not sent — please try again.'; return; }
       if (r.crisis) document.getElementById('care').style.display = 'block';
-      if (me) load();
+      if (me) { shown = -1; load(); }
       else {
         local.push({ from: 'member', at: new Date().toISOString(), text: msg });
-        local.push({ from: 'team', name: 'Community Covenant', at: new Date().toISOString(), text: 'Thank you, ' + name.split(' ')[0] + '. Your message reached the team. We will answer you by email at ' + email + '.' });
+        if (r.reply) local.push({ from: 'team', name: r.reply.name, at: new Date().toISOString(), text: r.reply.text });
+        local.push({ from: 'team', name: 'Community Covenant', at: new Date().toISOString(), text: 'A person from our team will also answer you by email at ' + email + '.' });
         render(local);
       }
-    }).withFailureHandler(function (e) { b.disabled = false; err.textContent = e.message || String(e); })
+    }).withFailureHandler(function (e) { b.disabled = false; typing.remove(); mine.remove(); tx.value = msg; err.textContent = e.message || String(e); })
       .chatSend(email, name, me ? me.userId : '', msg, me ? me.token : '');
   }
   document.getElementById('tx').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 700) { e.preventDefault(); send(); } });

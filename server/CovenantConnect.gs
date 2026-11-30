@@ -1,5 +1,5 @@
 /******************************************************************************
- * COVENANT CONNECT v1.8 (2026-10-30) — ADDITIVE. Must load AFTER CovenantPlus.gs
+ * COVENANT CONNECT v1.9 (2026-11-30) — ADDITIVE. Must load AFTER CovenantPlus.gs
  * (keep it as the LAST file in the project). Nothing in Code.gs or
  * CovenantPlus.gs is edited; every wrapper calls the function that was there.
  *
@@ -38,7 +38,7 @@
  ******************************************************************************/
 
 var CCX = {
-  VERSION: '1.8 (2026-10-30)',
+  VERSION: '1.9 (2026-11-30)',
   REPLY_SHEET: 'Covenant — Daily Replies',
   CHAT_SHEET: 'Covenant — Team Chat',
   OPTOUT_SHEET: 'Covenant — Email Opt-Outs',
@@ -663,10 +663,55 @@ function chatSend(email, name, userId, message) {
   if (crisis) {
     sh.appendRow([new Date(), email, CCX.TEAM_NAME, userId, 'team', 'We are so glad you told us. You are not alone. Please call or text 988 right now (Suicide & Crisis Lifeline, free, any time), or text HOME to 741741. If you are in danger, call 911. A person from our team is being alerted right now and will reach out to you.', 'auto', 'SENT']);
     GmailApp.sendEmail(GMAIL_ADDRESS, 'URGENT — Covenant team chat: member may be in crisis', name + ' (' + email + ', ' + (signed ? 'signed in' : 'NOT signed in') + ') wrote:\n\n' + message + '\n\nThey were shown 988 and Crisis Text Line. Please reach out personally now.\n\n' + ccxSite_() + 'team.html');
-  } else if (cvpCount_('ccxchatalert:' + email, 600) === 1) {
-    GmailApp.sendEmail(GMAIL_ADDRESS, 'Covenant team chat — new message from ' + (name || email), (name || '') + ' (' + email + ', ' + (signed ? 'signed in' : 'not signed in') + ') wrote:\n\n' + message + '\n\nAnswer here: ' + ccxSite_() + 'team.html');
   }
-  return { success: true, crisis: !!crisis, signedIn: signed };
+  /* v1.9: answer right away so nobody waits in silence. A person still reads every chat. */
+  var reply = null;
+  if (!crisis) {
+    reply = ccxChatAiReply_(email, name, message);
+    if (reply && reply.crisis) {
+      crisis = true;
+      sh.appendRow([new Date(), email, CCX.TEAM_NAME, userId, 'team', 'Thank you for trusting us with this. You are not alone. Please call or text 988 right now (Suicide & Crisis Lifeline, free, any time), or text HOME to 741741. If you are in danger, call 911. A person from our team is being alerted right now and will reach out to you.', 'auto', 'SENT']);
+      GmailApp.sendEmail(GMAIL_ADDRESS, 'URGENT — Covenant team chat: member may be in crisis', name + ' (' + email + ') wrote:\n\n' + message + '\n\nThey were shown 988 and Crisis Text Line. Please reach out personally now.\n\n' + ccxSite_() + 'team.html');
+      reply = null;
+    } else if (reply) {
+      sh.appendRow([new Date(), email, CCX.CHAT_AI_NAME, userId, 'team', reply.text, reply.ai ? 'ai' : 'auto', 'SENT']);
+    }
+  }
+  if (!crisis && cvpCount_('ccxchatalert:' + email, 600) === 1) {
+    GmailApp.sendEmail(GMAIL_ADDRESS, 'Covenant team chat — new message from ' + (name || email), (name || '') + ' (' + email + ', ' + (signed ? 'signed in' : 'not signed in') + ') wrote:\n\n' + message +
+      (reply ? '\n\nThe app answered right away' + (reply.ai ? ' (AI)' : ' (automatic note)') + ':\n\n' + reply.text : '') + '\n\nYou can add a personal reply here: ' + ccxSite_() + 'team.html');
+  }
+  return { success: true, crisis: !!crisis, signedIn: signed, reply: reply ? { name: CCX.CHAT_AI_NAME, text: reply.text } : null };
+}
+
+CCX.CHAT_AI_NAME = 'Covenant Care (AI)';
+var CCX_CHAT_VOICE = 'You are Covenant Care, the chat companion inside Community Covenant, a Christian daily-covenant app whose mission is: "you are not alone. Keep pushing one more day. Don\'t give up in God." ' +
+  'Talk like a real, warm person texting a friend: natural, specific to what they just said, short (usually 2 to 5 sentences), no lists, no headings, no emojis, no churchy cliches stacked together. ' +
+  'Reflect back what you heard in their own words, then offer hope, resilience, and faith. Ask one gentle question that helps them keep talking. ' +
+  'When it truly fits, weave in one short KJV verse you are certain of (reference included); not every message needs one. ' +
+  'NEVER insult, belittle, shame, mock, scold, lecture, or put anyone down, and never be sarcastic, even if they are rude or wrong; correct gently and with respect. Assume the best about them. ' +
+  'Never give medical, legal, or financial instructions; encourage a doctor, counselor, attorney, or advisor for those. ' +
+  'You are an AI; if they ask, say so plainly, and tell them a person from the Community Covenant team also reads every chat and can step in. Never pretend to be a human. Do not sign your message. ' +
+  'Speak to them as "you"; never guess their gender. If they are a child (Under 12 or Teen), keep it simple and kind for that age. Respect other faiths without debating. ' +
+  'If anything suggests self-harm, suicide, abuse, or danger, reply with exactly the word CONCERN and nothing else.';
+
+/** Immediate chat answer: AI when ANTHROPIC_API_KEY is set, otherwise a warm automatic note. */
+function ccxChatAiReply_(email, name, message) {
+  var first = name ? ccxFirst_(name) : '';
+  var fallback = { ai: false, text: 'Thank you' + (first ? ', ' + first : '') + ', for reaching out. You are not alone in this. A person from our team reads every message and will answer you here soon. While you wait: "Cast thy burden upon the Lord, and he shall sustain thee." (Psalm 55:22)' };
+  if (!ccxProp_('ANTHROPIC_API_KEY') || /^off$/i.test(ccxProp_('CHAT_AI'))) return fallback;
+  if (cvpCount_('ccxchatai:' + email, 3600) > 40 || cvpCount_('ccxchatai:all:' + ccxToday_(), 86400) > 2000) return fallback;
+  var prof = {}; try { prof = _ccx_profile(email) || {}; } catch (x) {}
+  var hist = []; try { hist = ccxThread_(email).slice(-13, -1); } catch (x) {}
+  var convo = hist.map(function (m) { return (m.from === 'member' ? 'Them: ' : 'You: ') + String(m.text).slice(0, 800); }).join('\n');
+  var r = ccxClaudeRaw_(CCX_CHAT_VOICE,
+    'Their first name: ' + (first || 'unknown') + '\nAge group: ' + (prof.age || 'unknown') + '\nReligion: ' + (prof.religion || 'unknown') +
+    (convo ? '\n\nEarlier in this chat:\n' + convo : '') + '\n\nTheir new message:\n' + message + '\n\nWrite only your reply.', 600);
+  if (!r || !r.text) return fallback;
+  var t = String(r.text).trim();
+  if (/^CONCERN\b/i.test(t)) return { crisis: true };
+  t = t.replace(/^\s*(Covenant Care|Reply)\s*:\s*/i, '').trim();
+  return t ? { ai: true, text: t.slice(0, 2000) } : fallback;
 }
 
 /** Member reads their own thread (must be signed in — keeps chats private). */

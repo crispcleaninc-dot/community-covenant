@@ -119,14 +119,25 @@
     if (!SR) { field.focus(); micTip('Tap the microphone on your keyboard to speak instead of typing.'); return; }
     if (active && active.btn === btn) { stopActive(); return; }
     stopActive();
-    var rec = new SR(), base = field.value, finalText = '';
+    var rec = new SR(), base = field.value, finals = [];
     rec.lang = navigator.language || 'en-US'; rec.continuous = true; rec.interimResults = true;
+    // Android Chrome repeats the whole sentence so far in each new result ("Hi", "Hi how", "Hi how are"...).
+    // Keep one copy: a new piece that starts with (or is part of) the last one replaces it instead of being added.
+    function norm(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+    function merge(list, t) {
+      t = String(t || '').trim(); if (!t) return list;
+      var last = list[list.length - 1], a = norm(last), b = norm(t);
+      if (last && b.indexOf(a) === 0) list[list.length - 1] = t;
+      else if (!(last && a.indexOf(b) === 0)) list.push(t);
+      return list;
+    }
     rec.onresult = function (e) {
       var interim = '';
       for (var i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) finalText += e.results[i][0].transcript; else interim += e.results[i][0].transcript;
+        if (e.results[i].isFinal) merge(finals, e.results[i][0].transcript); else interim += e.results[i][0].transcript;
       }
-      var said = (finalText + interim).trim();
+      var show = merge(finals.slice(), interim);
+      var said = show.join(' ').replace(/\s+/g, ' ').trim();
       if (said) said = said.charAt(0).toUpperCase() + said.slice(1);
       field.value = (base ? base.replace(/\s*$/, ' ') : '') + said;
       field.dispatchEvent(new Event('input', { bubbles: true })); // auto-save in Workbook / Seek First / Altar still fires
@@ -308,7 +319,7 @@
   var lastId = '';
   setInterval(function () {
     var u = user();
-    fab.style.display = u ? 'block' : 'none';
+    fab.style.display = (u && !/chat\.html$/.test(location.pathname)) ? 'block' : 'none'; // not on the chat page itself (it covered the note)
     var id = u ? (u.userId + '|' + u.token) : '';
     if (id === lastId) return; lastId = id;
     try {
