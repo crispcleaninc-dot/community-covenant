@@ -2604,6 +2604,7 @@
   var DN_KEY = 'ccSongsHidden', ccLastSongT = '';
   function dnLoad(){ try { return JSON.parse(localStorage.getItem(DN_KEY) || '{}') || {}; } catch(e){ return {}; } }
   function startRadio(){
+    if (window.ccLive && ccLive.on()) { wantPlay = true; ccLive.start(); return; } /* Nov 30 2026: Live / Stream-safe music (app/livesafe.js) */
     wantPlay = true; show(true);
     loadSongs(function(){
       if (!songs.length) { label(); return; }
@@ -2622,10 +2623,12 @@
   /* Sound v1 (Nov 12 2026): music volume is the member's choice; while Scripture is read the music drops to about a quarter of it */
   var ccDucked = false;
   function ccMusicVol(){ return window.ccVolGet ? ccVolGet('music') : 65; }
-  function duck(on){ ccDucked = !!on; try { if (yt && yt.setVolume) yt.setVolume(on ? Math.round(ccMusicVol() * .15) : ccMusicVol()); /* v1.1: music drops lower so the words stand out */ } catch(e){} }
-  window.ccRadioApplyVol = function(){ duck(ccDucked); };
+  function duck(on){ ccDucked = !!on; try { if (window.ccLive) ccLive.duck(on); } catch(e){} try { if (yt && yt.setVolume) yt.setVolume(on ? Math.round(ccMusicVol() * .15) : ccMusicVol()); /* v1.1: music drops lower so the words stand out */ } catch(e){} }
+  window.ccRadioApplyVol = function(){ duck(ccDucked); try { if (window.ccLive) ccLive.applyVol(); } catch(e){} };
+  window.ccRadioStopYT = function(){ if (yt && yt.stopVideo) try { yt.stopVideo(); } catch(e){} playing = false; };
   window.ccRadioLoad = function(cb){ loadSongs(function(){ cb(songs.slice(), si, playing); }); };
   window.ccRadioPick = function(id, t, a){
+    if (window.ccLive && ccLive.on()) { toast('Live mode is on, so only stream-safe music plays. Tap LIVE in the player to pick your own songs again.'); return; }
     if (navigator.onLine === false) { toast('Music needs the internet'); return; }
     loadSongs(function(){
       var k = -1; songs.forEach(function(s, i){ if (s.id === id) k = i; });
@@ -2633,17 +2636,18 @@
       si = k; startRadio();
     });
   };
-  window.ccRadioNext = function(){ if (!songs.length) return; si = (si + 1) % songs.length; label(); if (yt) yt.loadVideoById(songs[si].id); };
+  window.ccRadioNext = function(){ if (window.ccLive && ccLive.on()) { ccLive.next(); return; } if (!songs.length) return; si = (si + 1) % songs.length; label(); if (yt) yt.loadVideoById(songs[si].id); };
   window.ccRadioDown = function(){
+    if (window.ccLive && ccLive.on()) { ccLive.next(); return; }
     if (!songs.length) return; var s = songs[si], h = dnLoad(); h[s.id] = 1; try { localStorage.setItem(DN_KEY, JSON.stringify(h)); } catch(e){}
     try { var who = (typeof currentUser !== 'undefined' && currentUser) ? ((currentUser.name || '') + ' <' + (currentUser.email || '') + '>') : ''; google.script.run.withFailureHandler(function(){}).logSongFeedback(s.t, s.a, s.id, 'down', who); } catch(e){}
     songs.splice(si, 1); toast('Got it. We won\u2019t play that one for you again.'); try { if (window.ccPrefsChanged) ccPrefsChanged(); } catch(e){}
     if (!songs.length) { ccRadioStop(); return; } if (si >= songs.length) si = 0; label(); if (yt) yt.loadVideoById(songs[si].id);
   };
-  window.ccRadioPrev = function(){ if (!songs.length) return; si = (si - 1 + songs.length) % songs.length; label(); if (yt) yt.loadVideoById(songs[si].id); };
-  window.ccRadioToggle = function(){ if (!yt) { startRadio(); return; } if (playing) yt.pauseVideo(); else yt.playVideo(); };
-  window.ccRadioStop = function(){ wantPlay = false; if (yt && yt.stopVideo) yt.stopVideo(); playing = false; show(false); };
-  window.ccToggleMusic = function(){ if (playing) ccRadioStop(); else startRadio(); };
+  window.ccRadioPrev = function(){ if (window.ccLive && ccLive.on()) { ccLive.prev(); return; } if (!songs.length) return; si = (si - 1 + songs.length) % songs.length; label(); if (yt) yt.loadVideoById(songs[si].id); };
+  window.ccRadioToggle = function(){ if (window.ccLive && ccLive.on()) { ccLive.toggle(); return; } if (!yt) { startRadio(); return; } if (playing) yt.pauseVideo(); else yt.playVideo(); };
+  window.ccRadioStop = function(){ try { if (window.ccLive) ccLive.stop(); } catch(e){} wantPlay = false; if (yt && yt.stopVideo) yt.stopVideo(); playing = false; show(false); };
+  window.ccToggleMusic = function(){ if (window.ccLive && ccLive.on()) { if (document.getElementById('ccRadio').classList.contains('on')) ccRadioStop(); else startRadio(); return; } if (playing) ccRadioStop(); else startRadio(); };
 
   window.ccOpenReels = function(withMusic){
     build(); document.getElementById('ccReels').classList.add('on'); document.body.style.overflow = 'hidden';
@@ -4643,6 +4647,7 @@
 <script src="covertocover.js"></script>
 <script src="share.js"></script>
 <script src="cast.js"></script>
+<script src="livesafe.js"></script>
 <script src="../notify.js" data-app="Community Covenant" defer></script>
 </body>
 </html>

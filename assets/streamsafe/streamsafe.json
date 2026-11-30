@@ -1,0 +1,301 @@
+{
+ "about": "Stream-safe music for Community Covenant Live mode. All tracks: Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Matched by mood to the categories of the Gospel Playlist sheet; none of the playlist's original songs are available in free stream-safe libraries.",
+ "tracks": [
+  {
+   "title": "Angel Share",
+   "category": "Worship & Praise",
+   "mood": "Bright",
+   "file": "angel-share.mp3",
+   "length": "03:21",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Adding the Sun",
+   "category": "Worship & Praise",
+   "mood": "Calming",
+   "file": "adding-the-sun.mp3",
+   "length": "02:56",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Heart of Nowhere",
+   "category": "Worship & Praise",
+   "mood": "Calming",
+   "file": "heart-of-nowhere.mp3",
+   "length": "02:52",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Bumba Crossing",
+   "category": "Worship & Praise",
+   "mood": "Bright",
+   "file": "bumba-crossing.mp3",
+   "length": "04:37",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Perspectives",
+   "category": "Worship & Praise",
+   "mood": "Calming",
+   "file": "perspectives.mp3",
+   "length": "11:58",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Cipher",
+   "category": "Gospel R&B & Soul",
+   "mood": "Bright",
+   "file": "cipher.mp3",
+   "length": "03:51",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Smooth Lovin",
+   "category": "Gospel R&B & Soul",
+   "mood": "Grooving",
+   "file": "smooth-lovin.mp3",
+   "length": "04:19",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Clean Soul",
+   "category": "Gospel R&B & Soul",
+   "mood": "Calming",
+   "file": "clean-soul.mp3",
+   "length": "05:07",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Slow Jam",
+   "category": "Gospel R&B & Soul",
+   "mood": "Grooving",
+   "file": "slow-jam.mp3",
+   "length": "04:26",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Funky Chunk",
+   "category": "Gospel R&B & Soul",
+   "mood": "Bright",
+   "file": "funky-chunk.mp3",
+   "length": "03:59",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Ancient Rite",
+   "category": "Prayer, Chants & Tongues",
+   "mood": "Calming",
+   "file": "ancient-rite.mp3",
+   "length": "01:53",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Gregorian Chant",
+   "category": "Prayer, Chants & Tongues",
+   "mood": "Mystical",
+   "file": "gregorian-chant.mp3",
+   "length": "03:14",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Ether Vox",
+   "category": "Prayer, Chants & Tongues",
+   "mood": "Calming",
+   "file": "ether-vox.mp3",
+   "length": "03:26",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Immersed",
+   "category": "Prayer, Chants & Tongues",
+   "mood": "Calming",
+   "file": "immersed.mp3",
+   "length": "04:09",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Tafi Maradi no voice",
+   "category": "Afro & World Gospel",
+   "mood": "Bouncy",
+   "file": "tafi-maradi-no-voice.mp3",
+   "length": "02:39",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Allada",
+   "category": "Afro & World Gospel",
+   "mood": "Bouncy",
+   "file": "allada.mp3",
+   "length": "03:43",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Kumasi Groove",
+   "category": "Afro & World Gospel",
+   "mood": "Grooving",
+   "file": "kumasi-groove.mp3",
+   "length": "03:43",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Savannah (Sketch)",
+   "category": "Afro & World Gospel",
+   "mood": "Grooving",
+   "file": "savannah-sketch.mp3",
+   "length": "03:24",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Basic Implosion",
+   "category": "Christian Hip-Hop",
+   "mood": "Aggressive",
+   "file": "basic-implosion.mp3",
+   "length": "03:10",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Galactic Rap",
+   "category": "Christian Hip-Hop",
+   "mood": "Grooving",
+   "file": "galactic-rap.mp3",
+   "length": "02:22",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Laser Groove",
+   "category": "Christian Hip-Hop",
+   "mood": "Grooving",
+   "file": "laser-groove.mp3",
+   "length": "02:48",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Gonna Start",
+   "category": "Classic Gospel & Choirs",
+   "mood": "Bouncy",
+   "file": "gonna-start.mp3",
+   "length": "03:11",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Happy Bee",
+   "category": "Classic Gospel & Choirs",
+   "mood": "Bouncy",
+   "file": "happy-bee.mp3",
+   "length": "05:02",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Deuces",
+   "category": "Classic Gospel & Choirs",
+   "mood": "Bright",
+   "file": "deuces.mp3",
+   "length": "03:11",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Fresh Air",
+   "category": "Peace, Soaking & Instrumental",
+   "mood": "Calming",
+   "file": "fresh-air.mp3",
+   "length": "04:54",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Canon in D for Two Harps",
+   "category": "Peace, Soaking & Instrumental",
+   "mood": "Bright",
+   "file": "canon-in-d-for-two-harps.mp3",
+   "length": "05:40",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Mana Two - Part 1",
+   "category": "Peace, Soaking & Instrumental",
+   "mood": "Calming",
+   "file": "mana-two-part-1.mp3",
+   "length": "03:54",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "String Impromptu Number 1",
+   "category": "Peace, Soaking & Instrumental",
+   "mood": "Calming",
+   "file": "string-impromptu-number-1.mp3",
+   "length": "06:14",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "That Zen Moment",
+   "category": "Peace, Soaking & Instrumental",
+   "mood": "Calming",
+   "file": "that-zen-moment.mp3",
+   "length": "10:02",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Motivator",
+   "category": "Motivation & Speeches",
+   "mood": "Bouncy",
+   "file": "motivator.mp3",
+   "length": "03:58",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Wallpaper",
+   "category": "Motivation & Speeches",
+   "mood": "Bouncy",
+   "file": "wallpaper.mp3",
+   "length": "03:40",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Super Friendly",
+   "category": "Motivation & Speeches",
+   "mood": "Bouncy",
+   "file": "super-friendly.mp3",
+   "length": "02:14",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Bittersweet",
+   "category": "Scripture Songs",
+   "mood": "Calming",
+   "file": "bittersweet.mp3",
+   "length": "03:22",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Almost New",
+   "category": "Scripture Songs",
+   "mood": "Bright",
+   "file": "almost-new.mp3",
+   "length": "03:23",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Carefree",
+   "category": "Secular – Uplifting (optional)",
+   "mood": "Bouncy",
+   "file": "carefree.mp3",
+   "length": "03:25",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Montauk Point",
+   "category": "Secular – Uplifting (optional)",
+   "mood": "Bright",
+   "file": "montauk-point.mp3",
+   "length": "03:40",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Carpe Diem",
+   "category": "Secular – Uplifting (optional)",
+   "mood": "Bouncy",
+   "file": "carpe-diem.mp3",
+   "length": "04:55",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  }
+ ]
+}
