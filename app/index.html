@@ -2066,6 +2066,8 @@
   .ccr .think { margin-top: 12px; display: inline-block; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); border-radius: 12px; padding: 8px 12px; font-size: .9em; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); opacity: 0; transition: opacity .7s ease .8s; }
   .ccr .think i { color: #f1d999; font-style: normal; font-weight: 700; letter-spacing: 1px; font-size: .78em; margin-right: 6px; }
   .ccr.long .hook { font-size: 1.7em; } .ccr.long .verse { font-size: .98em; } .ccr.long .thought { font-size: .95em; }
+  /* Dec 1 2026: very long reels (full prayers + long psalms) shrink a step so nothing runs under the top buttons */
+  .ccr.xlong .hook { font-size: 1.45em; } .ccr.xlong .verse { font-size: .86em; line-height: 1.35; } .ccr.xlong .thought { font-size: .86em; line-height: 1.4; } .ccr.xlong .think { font-size: .9em; }
   @media (max-height: 700px) { .ccr .txt { bottom: 130px; } .ccr .hook { font-size: 1.6em; } .ccr .verse { font-size: .95em; } }
   .ccr.seen .hook, .ccr.seen .thought, .ccr.seen .verse { opacity: 1; transform: none; }
   .ccr.seen .think { opacity: 1; }
@@ -2299,7 +2301,7 @@
     var feed = document.getElementById('ccFeed');
     feed.innerHTML = order.map(function(ri, k){
       var r = R[ri], liked = likes[ri];
-      return '<section class="ccr' + (r[3].length > 150 ? ' long' : '') + '" data-i="' + ri + '">' +
+      return '<section class="ccr' + (r[3].length > 150 ? ' long' : '') + ((r[2].length + r[3].length) > 520 ? ' xlong' : '') + '" data-i="' + ri + '">' +
         '<div class="bg" style="background-image:url(\'' + img(pick(r[0], ri + seed), 1000) + '\')"></div>' +
         '<div class="txt">' + (r[6] ? '<div class="tpc">' + esc(r[6]) + '</div>' : '') + '<div class="hook">' + esc(r[1]) + '</div><div class="thought">' + esc(r[2]) + '</div>' +
         '<div class="verse">“' + esc(r[3]) + '”<b>' + esc(r[4]) + ' (KJV)</b></div>' +
