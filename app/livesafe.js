@@ -10,7 +10,7 @@
   var tracks = null, order = [], i = 0, audio = null, ducked = false;
 
   function on() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
-  function vol() { var v = window.ccVolGet ? ccVolGet('music') : 65; return Math.max(0, Math.min(1, (ducked ? v * .15 : v) / 100)); }
+  function vol() { var v = window.ccVolGet ? ccVolGet('music') : 65; return Math.max(0, Math.min(1, (ducked ? v * (window.CC_DUCK_LVL || .15) : v) / 100)); }
   function $(id) { return document.getElementById(id); }
   function toast(t) { try { if (window.toast) return window.toast(t); } catch (e) {} var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#372b4e;color:#fff;padding:10px 16px;border-radius:12px;z-index:9700;font:600 14px Source Sans 3,Arial'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600); }
 

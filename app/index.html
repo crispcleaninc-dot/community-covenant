@@ -2632,7 +2632,10 @@
   /* Sound v1 (Nov 12 2026): music volume is the member's choice; while Scripture is read the music drops to about a quarter of it */
   var ccDucked = false;
   function ccMusicVol(){ return window.ccVolGet ? ccVolGet('music') : 65; }
-  function duck(on){ ccDucked = !!on; try { if (window.ccLive) ccLive.duck(on); } catch(e){} try { if (yt && yt.setVolume) yt.setVolume(on ? Math.round(ccMusicVol() * .15) : ccMusicVol()); /* v1.1: music drops lower so the words stand out */ } catch(e){} }
+  /* Dec 1 2026: while Wisdom Reels are open the music stays at ONE steady low level (no rising between reels and dipping under the voice). */
+  window.CC_BED = .25;
+  function ccReelsOpenNow(){ var e = document.getElementById('ccReels'); return !!(e && e.classList.contains('on')); }
+  function duck(on){ ccDucked = !!on; var d = !!on || ccReelsOpenNow(), lvl = ccReelsOpenNow() ? window.CC_BED : .15; window.CC_DUCK_LVL = lvl; try { if (window.ccLive) ccLive.duck(d); } catch(e){} try { if (yt && yt.setVolume) yt.setVolume(d ? Math.round(ccMusicVol() * lvl) : ccMusicVol()); /* v1.1: music drops lower so the words stand out */ } catch(e){} }
   window.ccRadioApplyVol = function(){ duck(ccDucked); try { if (window.ccLive) ccLive.applyVol(); } catch(e){} };
   window.ccRadioStopYT = function(){ if (yt && yt.stopVideo) try { yt.stopVideo(); } catch(e){} playing = false; };
   window.ccRadioLoad = function(cb){ loadSongs(function(){ cb(songs.slice(), si, playing); }); };
@@ -2659,11 +2662,11 @@
   window.ccToggleMusic = function(){ if (window.ccLive && ccLive.on()) { if (document.getElementById('ccRadio').classList.contains('on')) ccRadioStop(); else startRadio(); return; } if (playing) ccRadioStop(); else startRadio(); };
 
   window.ccOpenReels = function(withMusic){
-    build(); document.getElementById('ccReels').classList.add('on'); document.body.style.overflow = 'hidden';
+    build(); document.getElementById('ccReels').classList.add('on'); document.body.style.overflow = 'hidden'; try { duck(ccDucked); } catch(e){}
     var w = document.getElementById('ccWelcome'); if (w) w.style.display = 'none';
     if (withMusic) { if (navigator.onLine !== false) startRadio(); else toast('Gospel music needs the internet. The reading still plays offline.'); if (!auto) ccToggleAuto(); }
   };
-  window.ccCloseReels = function(){ document.getElementById('ccReels').classList.remove('on'); document.body.style.overflow = ''; if (auto) ccToggleAuto(); };
+  window.ccCloseReels = function(){ document.getElementById('ccReels').classList.remove('on'); document.body.style.overflow = ''; try { duck(false); } catch(e){} if (auto) ccToggleAuto(); };
 
   /* ---------- ILLUSTRATIONS THROUGHOUT ---------- */
   var MAP = [
