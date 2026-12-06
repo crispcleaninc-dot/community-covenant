@@ -1,6 +1,30 @@
 {
- "about": "Stream-safe music for Community Covenant Live mode. All tracks: Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Matched by mood to the categories of the Gospel Playlist sheet; none of the playlist's original songs are available in free stream-safe libraries.",
+ "about": "Stream-safe music for Community Covenant Live mode. All tracks: Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Matched by mood to the categories of the Gospel Playlist sheet; none of the playlist's original songs are available in free stream-safe libraries. Dec 6 2026: three Community Covenant original settling tracks added (flute, hand drum, birds, wind). Twelve bouncy or hard tracks were moved to \"resting\" so they no longer play in Live mode; their entries and files are kept and can be moved back into \"tracks\" at any time.",
  "tracks": [
+  {
+   "title": "Flute, Hand Drum, Birds and Wind",
+   "category": "Peace, Soaking & Instrumental",
+   "mood": "Settling",
+   "file": "flute-drum-birds-wind.mp3",
+   "length": "06:00",
+   "credit": "Community Covenant original"
+  },
+  {
+   "title": "Settling Mix: Flute and Drum, Savannah, Zen",
+   "category": "Peace, Soaking & Instrumental",
+   "mood": "Settling",
+   "file": "settling-mix.mp3",
+   "length": "09:00",
+   "credit": "Community Covenant original · includes Savannah (Sketch) and That Zen Moment by Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Hand Drum, Birds and Wind",
+   "category": "Peace, Soaking & Instrumental",
+   "mood": "Settling",
+   "file": "hand-drum-birds-wind.mp3",
+   "length": "05:00",
+   "credit": "Community Covenant original"
+  },
   {
    "title": "Angel Share",
    "category": "Worship & Praise",
@@ -114,22 +138,6 @@
    "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
   },
   {
-   "title": "Tafi Maradi no voice",
-   "category": "Afro & World Gospel",
-   "mood": "Bouncy",
-   "file": "tafi-maradi-no-voice.mp3",
-   "length": "02:39",
-   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
-  },
-  {
-   "title": "Allada",
-   "category": "Afro & World Gospel",
-   "mood": "Bouncy",
-   "file": "allada.mp3",
-   "length": "03:43",
-   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
-  },
-  {
    "title": "Kumasi Groove",
    "category": "Afro & World Gospel",
    "mood": "Grooving",
@@ -143,46 +151,6 @@
    "mood": "Grooving",
    "file": "savannah-sketch.mp3",
    "length": "03:24",
-   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
-  },
-  {
-   "title": "Basic Implosion",
-   "category": "Christian Hip-Hop",
-   "mood": "Aggressive",
-   "file": "basic-implosion.mp3",
-   "length": "03:10",
-   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
-  },
-  {
-   "title": "Galactic Rap",
-   "category": "Christian Hip-Hop",
-   "mood": "Grooving",
-   "file": "galactic-rap.mp3",
-   "length": "02:22",
-   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
-  },
-  {
-   "title": "Laser Groove",
-   "category": "Christian Hip-Hop",
-   "mood": "Grooving",
-   "file": "laser-groove.mp3",
-   "length": "02:48",
-   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
-  },
-  {
-   "title": "Gonna Start",
-   "category": "Classic Gospel & Choirs",
-   "mood": "Bouncy",
-   "file": "gonna-start.mp3",
-   "length": "03:11",
-   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
-  },
-  {
-   "title": "Happy Bee",
-   "category": "Classic Gospel & Choirs",
-   "mood": "Bouncy",
-   "file": "happy-bee.mp3",
-   "length": "05:02",
    "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
   },
   {
@@ -234,6 +202,88 @@
    "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
   },
   {
+   "title": "Bittersweet",
+   "category": "Scripture Songs",
+   "mood": "Calming",
+   "file": "bittersweet.mp3",
+   "length": "03:22",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Almost New",
+   "category": "Scripture Songs",
+   "mood": "Bright",
+   "file": "almost-new.mp3",
+   "length": "03:23",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Montauk Point",
+   "category": "Secular – Uplifting (optional)",
+   "mood": "Bright",
+   "file": "montauk-point.mp3",
+   "length": "03:40",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  }
+ ],
+ "resting": [
+  {
+   "title": "Tafi Maradi no voice",
+   "category": "Afro & World Gospel",
+   "mood": "Bouncy",
+   "file": "tafi-maradi-no-voice.mp3",
+   "length": "02:39",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Allada",
+   "category": "Afro & World Gospel",
+   "mood": "Bouncy",
+   "file": "allada.mp3",
+   "length": "03:43",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Basic Implosion",
+   "category": "Christian Hip-Hop",
+   "mood": "Aggressive",
+   "file": "basic-implosion.mp3",
+   "length": "03:10",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Galactic Rap",
+   "category": "Christian Hip-Hop",
+   "mood": "Grooving",
+   "file": "galactic-rap.mp3",
+   "length": "02:22",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Laser Groove",
+   "category": "Christian Hip-Hop",
+   "mood": "Grooving",
+   "file": "laser-groove.mp3",
+   "length": "02:48",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Gonna Start",
+   "category": "Classic Gospel & Choirs",
+   "mood": "Bouncy",
+   "file": "gonna-start.mp3",
+   "length": "03:11",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
+   "title": "Happy Bee",
+   "category": "Classic Gospel & Choirs",
+   "mood": "Bouncy",
+   "file": "happy-bee.mp3",
+   "length": "05:02",
+   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
+  },
+  {
    "title": "Motivator",
    "category": "Motivation & Speeches",
    "mood": "Bouncy",
@@ -258,35 +308,11 @@
    "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
   },
   {
-   "title": "Bittersweet",
-   "category": "Scripture Songs",
-   "mood": "Calming",
-   "file": "bittersweet.mp3",
-   "length": "03:22",
-   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
-  },
-  {
-   "title": "Almost New",
-   "category": "Scripture Songs",
-   "mood": "Bright",
-   "file": "almost-new.mp3",
-   "length": "03:23",
-   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
-  },
-  {
    "title": "Carefree",
    "category": "Secular – Uplifting (optional)",
    "mood": "Bouncy",
    "file": "carefree.mp3",
    "length": "03:25",
-   "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
-  },
-  {
-   "title": "Montauk Point",
-   "category": "Secular – Uplifting (optional)",
-   "mood": "Bright",
-   "file": "montauk-point.mp3",
-   "length": "03:40",
    "credit": "Kevin MacLeod (incompetech.com) · CC BY 4.0"
   },
   {
