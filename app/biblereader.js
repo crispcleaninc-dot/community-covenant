@@ -150,6 +150,8 @@
     var L = lang();
     if (!synth || !window.SpeechSynthesisUtterance) { st.err = 'This device cannot read aloud. The words are on screen for you to read.'; paint(); return; }
     if (voiceState(L) === 'missing') { st.err = 'This device has no ' + L.name + ' voice, so it cannot read this language aloud. The words are on screen. You can add a ' + L.name + ' voice in your device’s text-to-speech settings.'; paint(); return; }
+    /* with the Scripture volume at 0 the browser finishes each verse instantly and would race through chapters */
+    if (window.ccVolGet && !(window.ccVolGet('scripture') > 0)) { st.err = 'Your Scripture volume is turned all the way down. Turn it up in the sound settings, then tap ' + L.w.listen + '.'; paint(); return; }
     var start = function () {
       if (!st.verses.length) return;
       try { synth.cancel(); } catch (e) {}
