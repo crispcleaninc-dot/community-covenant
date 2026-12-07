@@ -2,6 +2,7 @@
  * v5 (2026-11-06): offline-first.
  * v9 (2026-11-20): app/family.js added to the saved app files.
  * v24 (2026-11-30): app/livesafe.js (Live / Stream-safe music) added to the saved app files.
+ * v34 (2026-12-07): app/biblereader.js (Hear the Word: Bible read aloud) added; Bible chapters already opened are kept (cache cc-bible-v1).
  * v13 (2026-11-22): app/covertocover.js (Reading along with Cover to Cover) added to the saved app files.
  * v10 (2026-11-20): Legal Help card on the Day Page.
  *  - App screens and scripts: fresh copy when online (so updates show right away), saved copy when offline.
@@ -11,10 +12,10 @@
  *  - Calls to the Apps Script server are never cached here (app/bridge.js handles offline data). */
 try { importScripts('notify-sw.js'); } catch (e) {} // Cyars Notify: alerts + taps
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch (e) {}
-var CACHE = 'cc-shell-v33';
+var CACHE = 'cc-shell-v34';
 var MEDIA = 'cc-media-v1';
 var RUNTIME = 'cc-runtime-v1';
-var SHELL = ['./notify.js', './notify-sw.js', './', 'index.html', 'app/', 'app/index.html', 'app/bridge.js', 'app/connect.js', 'app/shelter.js', 'app/family.js', 'app/covertocover.js', 'app/share.js', 'app/cast.js', 'app/livesafe.js', 'config.js', 'chat.html', 'manifest.webmanifest',
+var SHELL = ['./notify.js', './notify-sw.js', './', 'index.html', 'app/', 'app/index.html', 'app/bridge.js', 'app/connect.js', 'app/shelter.js', 'app/family.js', 'app/covertocover.js', 'app/share.js', 'app/cast.js', 'app/livesafe.js', 'app/biblereader.js', 'config.js', 'chat.html', 'manifest.webmanifest',
   'icons/icon-32.png', 'icons/icon-96.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
   'assets/faith-findings-logo.jpg', 'assets/how-it-works-poster.jpg', 'assets/offline-files.json'];
 var RUNTIME_HOSTS = /^(fonts\.googleapis\.com|fonts\.gstatic\.com|images\.unsplash\.com|i\.ytimg\.com)$/;
@@ -27,7 +28,7 @@ self.addEventListener('install', function (e) {
   self.skipWaiting();
 });
 self.addEventListener('activate', function (e) {
-  var keep = [CACHE, MEDIA, RUNTIME];
+  var keep = [CACHE, MEDIA, RUNTIME, 'cc-bible-v1'];
   e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return keep.indexOf(n) < 0; }).map(function (n) { return caches.delete(n); })); }).then(function () { return self.clients.claim(); }));
 });
 
