@@ -165,6 +165,7 @@
 
   /* ---------- account sync: these keys ride along with the app's saved settings ---------- */
   window.ccC2CApply = function () { redraw(); };
+  window.ccC2CToday = function () { var n = day(); return { day: n, reading: READ[n - 1] }; }; /* Dec 7 2026: read by app/biblereader.js (Hear the Word) */
 
   function init() { wrap(); addFill(); addSettings(); refresh(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
