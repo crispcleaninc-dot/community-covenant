@@ -2133,6 +2133,7 @@
   #ccRadio .adv.on { display: block; }
   @media (max-width: 420px) { #ccRadio .ctl button { width: 31px; } #ccRadio .ctl { gap: 3px; } }
   #ccRadio .ctl { flex-wrap: wrap; } /* Sound v1: room for the search + volume buttons */
+  #ccRadio .ctl #ccRUp.on { background: #b8964f; } /* Dec 11 2026: thumbs-up given */
 
   /* ---------- FLOATING REELS BUTTON ---------- */
   #ccReelBtn { position: fixed; right: 14px; bottom: 16px; z-index: 8000; border: 0; border-radius: 999px; padding: 6px 16px 6px 6px; display: flex; align-items: center; gap: 10px; background: var(--plum); color: #fff; font: 700 .85em 'Source Sans 3', sans-serif; box-shadow: 0 10px 26px rgba(55,43,78,.35); cursor: pointer; }
@@ -2258,6 +2259,7 @@
       <button onclick="ccRadioPrev()" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
       <button onclick="ccRadioToggle()" aria-label="Play or pause" id="ccRP"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg></button>
       <button onclick="ccRadioNext()" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+      <button onclick="ccRadioUp()" id="ccRUp" aria-label="I like this song" title="I like this song"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg></button>
       <button onclick="ccRadioDown()" aria-label="Not for me: skip this song and don't play it again" title="Not for me"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z"/></svg></button>
       <button onclick="ccRadioStop()" aria-label="Turn music off"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
     </div>
@@ -2732,14 +2734,15 @@
   var prevYT = window.onYouTubeIframeAPIReady;
   window.onYouTubeIframeAPIReady = function(){ ytReady = true; if (typeof prevYT === 'function') prevYT(); if (wantPlay) startRadio(); };
   function show(on){ document.getElementById('ccRadio').classList.toggle('on', on); document.body.classList.toggle('cc-radio-on', on); document.getElementById('ccTMusic').classList.toggle('on', on && playing); }
-  function label(){ var s = songs[si]; document.getElementById('ccRT').textContent = s ? s.t : 'No songs found in the playlist'; document.getElementById('ccRA').textContent = s ? s.a : ''; try { if (s && window.ccMediaNow && !(document.getElementById('ccReels') || {classList:{contains:function(){return false;}}}).classList.contains('on')) ccMediaNow(s.t, s.a || 'Gospel radio'); } catch(e){}
+  function label(){ var s = songs[si]; try { var ub = document.getElementById('ccRUp'), LK = JSON.parse(localStorage.getItem('ccSongsLiked') || '{}') || {}; if (ub && !(window.ccLive && ccLive.active && ccLive.active())) ub.classList.toggle('on', !!(s && LK[s.id])); } catch(e){} document.getElementById('ccRT').textContent = s ? s.t : 'No songs found in the playlist'; document.getElementById('ccRA').textContent = s ? s.a : ''; try { if (s && window.ccMediaNow && !(document.getElementById('ccReels') || {classList:{contains:function(){return false;}}}).classList.contains('on')) ccMediaNow(s.t, s.a || 'Gospel radio'); } catch(e){}
     var x = document.getElementById('ccRX'); if (x) { if (s && s.x) { x.textContent = '\u26A0 Advisory: this song may contain profanity and is not suitable for all listeners. Tap \u25B6\u258F to skip.'; x.classList.add('on'); } else { x.textContent = ''; x.classList.remove('on'); } } }
   var ADV_SEED = ['lPNdPQRcMnU'];
-  var DN_KEY = 'ccSongsHidden', ccLastSongT = '';
+  var DN_KEY = 'ccSongsHidden', ccLastSongT = '', ccYTPauseAt = 0, ccBgWas = false;
   function dnLoad(){ try { return JSON.parse(localStorage.getItem(DN_KEY) || '{}') || {}; } catch(e){ return {}; } }
   function startRadio(){
     if (window.ccLive && ccLive.on()) { wantPlay = true; ccLive.start(); return; } /* Nov 30 2026: Live / Stream-safe music (app/livesafe.js) */
     wantPlay = true; show(true);
+    try { if (window.ccLive && ccLive.prime) ccLive.prime(); } catch(e){} /* Dec 11 2026: lets our own music take over when the screen goes off */
     loadSongs(function(){
       if (!songs.length) { label(); return; }
       if (!ytReady || !window.YT || !YT.Player) { document.getElementById('ccRT').textContent = 'Connecting to YouTube…'; return; }
@@ -2749,7 +2752,7 @@
         playerVars: { autoplay: 1, playsinline: 1, controls: 0, rel: 0, modestbranding: 1 },
         events: {
           onReady: function(e){ e.target.setVolume(ccMusicVol()); e.target.playVideo(); },
-          onStateChange: function(e){ playing = e.data === 1; document.getElementById('ccTMusic').classList.toggle('on', playing); if (e.data === 0) ccRadioNext(); if (playing && songs[si] && songs[si].id !== ccLastSongT) { ccLastSongT = songs[si].id; try { if (window.ccTrack) ccTrack('song', songs[si].id, songs[si].t, songs[si].a); } catch(x){} } },
+          onStateChange: function(e){ if (e.data === 2) ccYTPauseAt = Date.now(); playing = e.data === 1; document.getElementById('ccTMusic').classList.toggle('on', playing); if (e.data === 0) ccRadioNext(); if (playing && songs[si] && songs[si].id !== ccLastSongT) { ccLastSongT = songs[si].id; try { if (window.ccTrack) ccTrack('song', songs[si].id, songs[si].t, songs[si].a); } catch(x){} } },
           onError: function(){ setTimeout(ccRadioNext, 400); }
         } });
     });
@@ -2774,17 +2777,44 @@
       si = k; startRadio();
     });
   };
-  window.ccRadioNext = function(){ if (window.ccLive && ccLive.on()) { ccLive.next(); return; } if (!songs.length) return; si = (si + 1) % songs.length; label(); if (yt) yt.loadVideoById(songs[si].id); };
+  window.ccRadioNext = function(){ if (window.ccLive && (ccLive.on() || (ccLive.bgOn && ccLive.bgOn()))) { ccLive.next(); return; } if (!songs.length) return; si = (si + 1) % songs.length; label(); if (yt) yt.loadVideoById(songs[si].id); };
   window.ccRadioDown = function(){
+    if (window.ccLive && ccLive.vote && ccLive.vote(-1)) return; /* Dec 11 2026: our own music playing: thumbs down that track */
     if (window.ccLive && ccLive.on()) { ccLive.next(); return; }
     if (!songs.length) return; var s = songs[si], h = dnLoad(); h[s.id] = 1; try { localStorage.setItem(DN_KEY, JSON.stringify(h)); } catch(e){}
     try { var who = (typeof currentUser !== 'undefined' && currentUser) ? ((currentUser.name || '') + ' <' + (currentUser.email || '') + '>') : ''; google.script.run.withFailureHandler(function(){}).logSongFeedback(s.t, s.a, s.id, 'down', who); } catch(e){}
     songs.splice(si, 1); toast('Got it. We won\u2019t play that one for you again.'); try { if (window.ccPrefsChanged) ccPrefsChanged(); } catch(e){}
     if (!songs.length) { ccRadioStop(); return; } if (si >= songs.length) si = 0; label(); if (yt) yt.loadVideoById(songs[si].id);
   };
-  window.ccRadioPrev = function(){ if (window.ccLive && ccLive.on()) { ccLive.prev(); return; } if (!songs.length) return; si = (si - 1 + songs.length) % songs.length; label(); if (yt) yt.loadVideoById(songs[si].id); };
-  window.ccRadioToggle = function(){ if (window.ccLive && ccLive.on()) { ccLive.toggle(); return; } if (!yt) { startRadio(); return; } if (playing) yt.pauseVideo(); else yt.playVideo(); };
-  window.ccRadioStop = function(){ try { if (window.ccLive) ccLive.stop(); } catch(e){} wantPlay = false; if (yt && yt.stopVideo) yt.stopVideo(); playing = false; show(false); };
+  window.ccRadioPrev = function(){ if (window.ccLive && (ccLive.on() || (ccLive.bgOn && ccLive.bgOn()))) { ccLive.prev(); return; } if (!songs.length) return; si = (si - 1 + songs.length) % songs.length; label(); if (yt) yt.loadVideoById(songs[si].id); };
+  window.ccRadioToggle = function(){ if (window.ccLive && (ccLive.on() || (ccLive.bgOn && ccLive.bgOn()))) { ccLive.toggle(); return; } if (!yt) { startRadio(); return; } if (playing) yt.pauseVideo(); else yt.playVideo(); };
+  /* Dec 11 2026: thumbs up. Our own music: plays it more often. Gospel song: saved and logged (the playlist itself is not changed). */
+  window.ccRadioUp = function(){
+    if (window.ccLive && ccLive.vote && ccLive.vote(1)) return;
+    if (!songs.length) return; var s = songs[si], L = {}; try { L = JSON.parse(localStorage.getItem('ccSongsLiked') || '{}') || {}; } catch(e){}
+    var b = document.getElementById('ccRUp');
+    if (L[s.id]) { delete L[s.id]; toast('Thumbs-up taken off.'); if (b) b.classList.remove('on'); }
+    else { L[s.id] = 1; toast('Thumbs up. Thank you for letting us know.'); if (b) b.classList.add('on');
+      try { var who = (typeof currentUser !== 'undefined' && currentUser) ? ((currentUser.name || '') + ' <' + (currentUser.email || '') + '>') : ''; google.script.run.withFailureHandler(function(){}).logSongFeedback(s.t, s.a, s.id, 'up', who); } catch(e){} }
+    try { localStorage.setItem('ccSongsLiked', JSON.stringify(L)); } catch(e){} try { if (window.ccPrefsChanged) ccPrefsChanged(); } catch(e){}
+  };
+  /* Dec 11 2026: phones stop YouTube when the app is left or the screen locks. While gospel music is on, our own music
+     takes over in the background (it can keep playing on the lock screen), and the gospel song comes back on return. */
+  document.addEventListener('visibilitychange', function(){
+    try {
+      if (!window.ccLive || !ccLive.bg || ccLive.on()) return;
+      if (document.hidden) {
+        var was = wantPlay && (playing || Date.now() - ccYTPauseAt < 2500);
+        if (!was) return; ccBgWas = true;
+        if (yt && yt.pauseVideo) try { yt.pauseVideo(); } catch(e){}
+        ccLive.bg(true);
+      } else if (ccBgWas) {
+        ccBgWas = false; ccLive.bg(false); label();
+        if (wantPlay && yt && yt.playVideo) try { yt.playVideo(); } catch(e){}
+      }
+    } catch(e){}
+  });
+  window.ccRadioStop = function(){ ccBgWas = false; try { if (window.ccLive) ccLive.stop(); } catch(e){} wantPlay = false; if (yt && yt.stopVideo) yt.stopVideo(); playing = false; show(false); };
   window.ccToggleMusic = function(){ if (window.ccLive && ccLive.on()) { if (document.getElementById('ccRadio').classList.contains('on')) ccRadioStop(); else startRadio(); return; } if (playing) ccRadioStop(); else startRadio(); };
 
   window.ccOpenReels = function(withMusic){
@@ -4714,7 +4744,7 @@
   addNav();
 
   /* ---------- 2. ACCOUNT SYNC (likes, dislikes, voice, volume, hidden songs) ---------- */
-  var KEYS = ['ccLikes', 'ccDislikes', 'ccVoicePref', 'ccVol_music', 'ccVol_scripture', 'ccSongsHidden', 'ccBreakEvery', 'ccSkitMute', 'ccReadPlan', 'ccC2CStart', 'ccC2CDone', 'ccBRLang', 'ccBRMode', 'ccBRPos', 'ccBRNotes'];
+  var KEYS = ['ccLikes', 'ccDislikes', 'ccVoicePref', 'ccVol_music', 'ccVol_scripture', 'ccSongsHidden', 'ccBreakEvery', 'ccSkitMute', 'ccReadPlan', 'ccC2CStart', 'ccC2CDone', 'ccBRLang', 'ccBRMode', 'ccBRPos', 'ccBRNotes', 'ccOwnUp', 'ccOwnDown', 'ccSongsLiked'];
   function user(){ try { return (typeof currentUser !== 'undefined' && currentUser && currentUser.email && currentUser.token) ? currentUser : null; } catch(e){ return null; } }
   function snap(){ var o = {}; KEYS.forEach(function(k){ var v = null; try { v = localStorage.getItem(k); } catch(e){} if (v !== null) o[k] = v; }); return o; }
   function run(){ return (window.google && google.script && google.script.run) ? google.script.run : null; }
@@ -4729,7 +4759,7 @@
     var mine = snap(), out = {};
     KEYS.forEach(function(k){
       var a = mine[k], b = server[k];
-      if (/Likes|Dislikes|Hidden/.test(k) && a && b) { try { var A = JSON.parse(a) || {}, B = JSON.parse(b) || {}; Object.keys(B).forEach(function(x){ if (!(x in A)) A[x] = B[x]; }); out[k] = JSON.stringify(A); return; } catch(e){} }
+      if (/Likes|Dislikes|Hidden|Own|Liked/.test(k) && a && b) { try { var A = JSON.parse(a) || {}, B = JSON.parse(b) || {}; Object.keys(B).forEach(function(x){ if (!(x in A)) A[x] = B[x]; }); out[k] = JSON.stringify(A); return; } catch(e){} }
       if (b !== undefined) out[k] = b; else if (a !== undefined) out[k] = a;
     });
     try { var L = JSON.parse(out.ccLikes || '{}'), D = JSON.parse(out.ccDislikes || '{}'); Object.keys(L).forEach(function(x){ delete D[x]; }); out.ccDislikes = JSON.stringify(D); } catch(e){}
