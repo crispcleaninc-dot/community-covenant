@@ -3,6 +3,7 @@
  * v9 (2026-11-20): app/family.js added to the saved app files.
  * v24 (2026-11-30): app/livesafe.js (Live / Stream-safe music) added to the saved app files.
  * v34 (2026-12-07): app/biblereader.js (Hear the Word: Bible read aloud) added; Bible chapters already opened are kept (cache cc-bible-v1).
+ * v35 (2026-12-11): screen-off music (our own tracks take over from YouTube) and thumbs up/down on our own music (app/livesafe.js, app/index.html).
  * v13 (2026-11-22): app/covertocover.js (Reading along with Cover to Cover) added to the saved app files.
  * v10 (2026-11-20): Legal Help card on the Day Page.
  *  - App screens and scripts: fresh copy when online (so updates show right away), saved copy when offline.
@@ -12,7 +13,7 @@
  *  - Calls to the Apps Script server are never cached here (app/bridge.js handles offline data). */
 try { importScripts('notify-sw.js'); } catch (e) {} // Cyars Notify: alerts + taps
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch (e) {}
-var CACHE = 'cc-shell-v34';
+var CACHE = 'cc-shell-v35';
 var MEDIA = 'cc-media-v1';
 var RUNTIME = 'cc-runtime-v1';
 var SHELL = ['./notify.js', './notify-sw.js', './', 'index.html', 'app/', 'app/index.html', 'app/bridge.js', 'app/connect.js', 'app/shelter.js', 'app/family.js', 'app/covertocover.js', 'app/share.js', 'app/cast.js', 'app/livesafe.js', 'app/biblereader.js', 'config.js', 'chat.html', 'manifest.webmanifest',
