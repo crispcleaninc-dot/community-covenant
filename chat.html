@@ -41,6 +41,14 @@
   .note{font-size:.82em;color:#6b6280;text-align:center;margin:8px 0 0}
   .msg{font-size:.9em;margin:6px 0;color:#b3532f}
   .verse{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;text-align:center;color:var(--plum2);font-size:1.1em;margin:4px 0 10px}
+  /* v2 (2026-12-12): starters, pray-for-me, listen/copy on replies, visitor chat kept on this device */
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;-webkit-overflow-scrolling:touch}
+  .chip{flex:0 0 auto;background:var(--card);color:var(--plum);border:1px solid var(--gold);border-radius:20px;padding:8px 14px;font:600 .9em "Source Sans 3",Arial;cursor:pointer;white-space:nowrap}
+  .chip.pray{background:var(--gold);color:#fff;border-color:var(--gold)}
+  .acts{display:flex;gap:14px;margin-top:6px;font-size:.82em}
+  .acts a{color:#8a6d3b;cursor:pointer;text-decoration:underline}
+  .clr{font-size:.8em;color:#8a6d3b;text-align:center;margin:0 0 6px;display:none}
+  .clr a{color:#8a6d3b;cursor:pointer}
 </style>
 </head>
 <body>
@@ -57,8 +65,22 @@
     <label for="em">Your email</label><input id="em" type="email" autocomplete="email">
   </div>
   <div id="thread"><div class="empty">Say hello &mdash; a real person on our team reads every message.</div></div>
+  <div class="clr" id="clr">This chat is saved on this device only. <a onclick="clearLocal()">Clear it</a></div>
   <div class="care" id="care"><b>We&rsquo;re so glad you told us. You are not alone.</b><br>Call or text <b>988</b> right now (Suicide &amp; Crisis Lifeline, free, any time) or text <b>HOME</b> to <b>741741</b>. If you are in danger, call <b>911</b>. Someone from our team is being alerted now.</div>
   <div class="bar">
+    <div class="chips" id="chips" aria-label="Ways to start">
+      <button type="button" class="chip pray" data-pray="1">Pray for me</button>
+      <button type="button" class="chip" data-start="I have a Bible question: ">Ask a Bible question</button>
+      <button type="button" class="chip" data-start="I feel anxious and worried about ">I'm anxious</button>
+      <button type="button" class="chip" data-start="I'm grieving. I lost ">I'm grieving</button>
+      <button type="button" class="chip" data-start="I'm stressed about money. ">Money stress</button>
+      <button type="button" class="chip" data-start="I need help with my marriage or family. ">Marriage &amp; family</button>
+      <button type="button" class="chip" data-start="I keep struggling with temptation. ">Fighting temptation</button>
+      <button type="button" class="chip" data-start="I'm trying to forgive someone who ">Forgiving someone</button>
+      <button type="button" class="chip" data-start="I don't know what God wants me to do with my life. ">Finding my purpose</button>
+      <button type="button" class="chip" data-start="I feel alone. ">I feel alone</button>
+      <button type="button" class="chip" data-start="Explain this verse to me: ">Explain a verse</button>
+    </div>
     <div class="msg" id="err"></div>
     <div class="row"><textarea id="tx" placeholder="Type your message…" aria-label="Message"></textarea><button id="send" onclick="send()">Send</button></div>
     <p class="note">Covenant Care (AI) answers right away, and a person from our care team reads every message. For emergencies call 911, or call or text 988.</p>
@@ -75,7 +97,8 @@
     t.innerHTML = list.map(function (m) {
       var mine = m.from === 'member';
       var when = ''; try { when = new Date(m.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) {}
-      return '<div class="m ' + (mine ? 'me' : 'team') + '"><span class="who">' + (mine ? 'You' : esc(m.name || 'Team')) + ' &middot; ' + esc(when) + '</span>' + esc(m.text) + '</div>';
+      return '<div class="m ' + (mine ? 'me' : 'team') + '"><span class="who">' + (mine ? 'You' : esc(m.name || 'Team')) + ' &middot; ' + esc(when) + '</span>' + esc(m.text) +
+        (mine ? '' : '<div class="acts"><a data-act="listen">Listen</a><a data-act="copy">Copy</a><a data-act="share">Share</a></div>') + '</div>';
     }).join('');
     if (list.length !== shown) t.scrollTop = t.scrollHeight;
     shown = list.length;
@@ -110,11 +133,52 @@
         local.push({ from: 'member', at: new Date().toISOString(), text: msg });
         if (r.reply) local.push({ from: 'team', name: r.reply.name, at: new Date().toISOString(), text: r.reply.text });
         local.push({ from: 'team', name: 'Community Covenant', at: new Date().toISOString(), text: 'A person from our team will also answer you by email at ' + email + '.' });
-        render(local);
+        saveLocal(); render(local);
       }
     }).withFailureHandler(function (e) { b.disabled = false; typing.remove(); mine.remove(); tx.value = msg; err.textContent = e.message || String(e); })
       .chatSend(email, name, me ? me.userId : '', msg, me ? me.token : '');
   }
+  /* ---- v2 additions (nothing above removed) ---- */
+  var LKEY = 'cc_chat_local';
+  function saveLocal() { try { localStorage.setItem(LKEY, JSON.stringify(local.slice(-60))); document.getElementById('clr').style.display = 'block'; } catch (e) {} }
+  function clearLocal() { local = []; try { localStorage.removeItem(LKEY); } catch (e) {} document.getElementById('clr').style.display = 'none'; document.getElementById('thread').innerHTML = '<div class="empty">Say hello &mdash; a real person on our team reads every message.</div>'; shown = 0; }
+  if (!me) { try { local = JSON.parse(localStorage.getItem(LKEY) || '[]') || []; } catch (e) { local = []; } if (local.length) { render(local); document.getElementById('clr').style.display = 'block'; } }
+  function hasTalked() { return (me && shown > 0) || local.length > 0; }
+  document.getElementById('chips').addEventListener('click', function (e) {
+    var c = e.target.closest('.chip'); if (!c) return;
+    var tx = document.getElementById('tx');
+    if (c.getAttribute('data-pray')) {
+      if (hasTalked() && !tx.value.trim()) { tx.value = 'Please pray a short prayer for me about what I shared. End it with Amen.'; send(); return; }
+      if (!tx.value.trim()) { tx.value = 'Please pray for me about '; tx.focus(); return; }
+      tx.value = tx.value.trim() + '\n\nPlease pray a short prayer for me about this. End it with Amen.'; send(); return;
+    }
+    tx.value = c.getAttribute('data-start'); tx.focus();
+    try { tx.setSelectionRange(tx.value.length, tx.value.length); } catch (x) {}
+  });
+  function msgText(a) { var m = a.closest('.m'); if (!m) return ''; var c = m.cloneNode(true); c.querySelectorAll('.who,.acts').forEach(function (n) { n.remove(); }); return c.textContent.trim(); }
+  var speaking = null;
+  document.getElementById('thread').addEventListener('click', function (e) {
+    var a = e.target.closest('[data-act]'); if (!a) return;
+    var t = msgText(a), act = a.getAttribute('data-act');
+    if (act === 'listen') {
+      if (!('speechSynthesis' in window)) { a.textContent = 'Not on this device'; return; }
+      if (speaking === a) { speechSynthesis.cancel(); speaking = null; a.textContent = 'Listen'; return; }
+      speechSynthesis.cancel(); document.querySelectorAll('[data-act=listen]').forEach(function (x) { x.textContent = 'Listen'; });
+      var u = new SpeechSynthesisUtterance(t); u.rate = 0.95; u.pitch = 0.95;
+      var vs = speechSynthesis.getVoices().filter(function (v) { return /^en/i.test(v.lang); });
+      var pick = vs.filter(function (v) { return /natural|neural|premium|enhanced|google/i.test(v.name); })[0] || vs[0]; if (pick) u.voice = pick;
+      u.onend = u.onerror = function () { a.textContent = 'Listen'; speaking = null; };
+      speaking = a; a.textContent = 'Stop'; speechSynthesis.speak(u);
+    } else if (act === 'copy') {
+      var done = function () { a.textContent = 'Copied'; setTimeout(function () { a.textContent = 'Copy'; }, 1800); };
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function () {}); else { var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (x) {} ta.remove(); }
+    } else if (act === 'share') {
+      var link = location.href.split('#')[0].replace(/chat\.html.*$/, '');
+      var body = t + '\n\n— from Community Covenant ' + link;
+      if (navigator.share) navigator.share({ title: 'Community Covenant', text: body }).catch(function () {});
+      else location.href = 'sms:?&body=' + encodeURIComponent(body);
+    }
+  });
   document.getElementById('tx').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 700) { e.preventDefault(); send(); } });
   if (me) { load(); setInterval(load, 20000); } else document.getElementById('who').style.display = 'block';
 </script>
