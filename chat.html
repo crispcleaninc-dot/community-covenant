@@ -49,6 +49,11 @@
   .acts a{color:#8a6d3b;cursor:pointer;text-decoration:underline}
   .clr{font-size:.8em;color:#8a6d3b;text-align:center;margin:0 0 6px;display:none}
   .clr a{color:#8a6d3b;cursor:pointer}
+  /* v2.1: Learn from a Bible figure */
+  .chip.fig{background:var(--plum);color:#fff;border-color:var(--plum)}
+  #figs{display:none}
+  .mode{display:none;background:#efe6f5;color:var(--plum);border-radius:12px;padding:9px 12px;margin:0 0 8px;font-size:.9em}
+  .mode a{color:#8a6d3b;cursor:pointer;float:right;margin-left:10px}
 </style>
 </head>
 <body>
@@ -70,6 +75,7 @@
   <div class="bar">
     <div class="chips" id="chips" aria-label="Ways to start">
       <button type="button" class="chip pray" data-pray="1">Pray for me</button>
+      <button type="button" class="chip fig" data-figs="1">Learn from a Bible figure</button>
       <button type="button" class="chip" data-start="I have a Bible question: ">Ask a Bible question</button>
       <button type="button" class="chip" data-start="I feel anxious and worried about ">I'm anxious</button>
       <button type="button" class="chip" data-start="I'm grieving. I lost ">I'm grieving</button>
@@ -81,6 +87,8 @@
       <button type="button" class="chip" data-start="I feel alone. ">I feel alone</button>
       <button type="button" class="chip" data-start="Explain this verse to me: ">Explain a verse</button>
     </div>
+    <div class="chips" id="figs" aria-label="Bible figures"></div>
+    <div class="mode" id="mode"></div>
     <div class="msg" id="err"></div>
     <div class="row"><textarea id="tx" placeholder="Type your message…" aria-label="Message"></textarea><button id="send" onclick="send()">Send</button></div>
     <p class="note">Covenant Care (AI) answers right away, and a person from our care team reads every message. For emergencies call 911, or call or text 988.</p>
@@ -115,6 +123,7 @@
     var tx = document.getElementById('tx'), msg = tx.value.trim(), err = document.getElementById('err'), b = document.getElementById('send');
     err.textContent = '';
     if (!msg) return;
+    if (typeof figMode !== 'undefined' && figMode && msg.indexOf('Through the life of ') !== 0) msg = figPrefix(figMode) + msg;
     var email = me ? me.email : document.getElementById('em').value.trim();
     var name = me ? me.name : document.getElementById('nm').value.trim();
     if (!me && (!name || !/@/.test(email))) { err.textContent = 'Please add your name and email so we can answer you.'; return; }
@@ -179,6 +188,51 @@
       else location.href = 'sms:?&body=' + encodeURIComponent(body);
     }
   });
+  /* ---- v2.1: Learn from a Bible figure (answers from what Scripture records; the AI never speaks as the person) ---- */
+  var FIGS = [
+    ['Moses', 'led a people through the wilderness; fear, anger, doubt, and leaning on God (Exodus–Deuteronomy)'],
+    ['David', 'shepherd, king, sinned and repented; wrote the Psalms in his lowest and highest moments'],
+    ['Joseph', 'betrayed by his brothers, jailed for doing right, then raised up; forgiveness (Genesis 37–50)'],
+    ['Ruth', 'widow and outsider who stayed loyal and was provided for (book of Ruth)'],
+    ['Naomi', 'lost her husband and sons, felt bitter, and saw God restore (book of Ruth)'],
+    ['Esther', 'courage under pressure for her people (book of Esther)'],
+    ['Hannah', 'waited, was mocked, and poured out her heart in prayer (1 Samuel 1–2)'],
+    ['Hagar', 'a single mother cast out who met the God who sees (Genesis 16, 21)'],
+    ['Job', 'lost nearly everything and wrestled honestly with God (book of Job)'],
+    ['Elijah', 'bold faith, then exhaustion and despair, and God’s gentle care (1 Kings 17–19)'],
+    ['Daniel', 'kept faith and integrity in a hostile workplace (book of Daniel)'],
+    ['Deborah', 'judge and leader who rose when others held back (Judges 4–5)'],
+    ['Gideon', 'felt small and afraid; God called him a mighty man (Judges 6–8)'],
+    ['Ehud', 'the left-handed deliverer God used in an unlikely way (Judges 3)'],
+    ['Abraham', 'stepped out without knowing where he was going; waiting on promises (Genesis 12–25)'],
+    ['Mary', 'the mother of Jesus; said yes to God and pondered things in her heart (Luke 1–2)'],
+    ['Peter', 'denied Jesus and was restored; impulsive faith that grew (Gospels, Acts)'],
+    ['Paul', 'went from persecutor to apostle; suffering, contentment, and purpose (Acts, his letters)']
+  ];
+  var figMode = null;
+  function figPrefix(n) { return 'Through the life of ' + n + ' in the Bible — what ' + n + ' went through, did, and learned from God, with Scripture references — help me with this. Please speak about ' + n + ', not as ' + n + ': '; }
+  (function () {
+    var box = document.getElementById('figs');
+    box.innerHTML = FIGS.map(function (f, i) { return '<button type="button" class="chip" data-fig="' + i + '">' + esc(f[0]) + '</button>'; }).join('') + '<button type="button" class="chip" data-fig="x">Close</button>';
+    box.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-fig]'); if (!c) return;
+      var v = c.getAttribute('data-fig'); box.style.display = 'none';
+      if (v === 'x') return;
+      setFig(FIGS[+v]);
+    });
+    document.getElementById('chips').addEventListener('click', function (e) {
+      var c = e.target.closest('[data-figs]'); if (!c) return;
+      box.style.display = box.style.display === 'flex' ? 'none' : 'flex';
+    });
+  })();
+  function setFig(f) {
+    var m = document.getElementById('mode');
+    if (!f) { figMode = null; m.style.display = 'none'; return; }
+    figMode = f[0];
+    m.innerHTML = '<a onclick="setFig(null)">Done</a><b>Learning from ' + esc(f[0]) + '</b> &mdash; ' + esc(f[1]) + '. Ask your question and Covenant Care will answer from what the Bible records about ' + esc(f[0]) + '.';
+    m.style.display = 'block';
+    var tx = document.getElementById('tx'); tx.placeholder = 'What would you like to learn from ' + f[0] + '?'; tx.focus();
+  }
   document.getElementById('tx').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 700) { e.preventDefault(); send(); } });
   if (me) { load(); setInterval(load, 20000); } else document.getElementById('who').style.display = 'block';
 </script>
