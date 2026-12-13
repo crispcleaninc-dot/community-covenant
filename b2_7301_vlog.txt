@@ -1,0 +1,4 @@
+SPACE zerogpu-aoti/wan2-2-fp8da-aoti-faster endpoints ['/generate_video']
+ call /generate_video ['input_image', 'prompt', 'negative_prompt', 'duration_seconds', 'seed', 'randomize_seed']
+ result ('/tmp/gradio/a2a0b3e7af82caa37a42a77998ed695b16c9639f5a378c2ac8e7d7e68ce1bd0e/tmpb355szc6.mp4', 42)
+ OK zerogpu-aoti/wan2-2-fp8da-aoti-faster

@@ -1,0 +1,41 @@
+SPACE zerogpu-aoti/wan2-2-fp8da-aoti-faster endpoints ['/generate_video']
+ call /generate_video ['input_image', 'prompt', 'negative_prompt', 'duration_seconds', 'seed', 'randomize_seed']
+ try0 You have exceeded your ZeroGPU quota (105s requested vs. 41s left). Try again in 20:54:24. Authenticate with a Hugging Face token for more quota - https://huggingface.co/settings/tokens
+ try1 You have exceeded your ZeroGPU quota (105s requested vs. 41s left). Try again in 20:53:23. Authenticate with a Hugging Face token for more quota - https://huggingface.co/settings/tokens
+SPACE multimodalart/wan2-1-fast endpoints ['/handle_image_upload_for_dims_wan', '/handle_image_upload_for_dims_wan_1', '/generate_video']
+ call /generate_video ['input_image', 'prompt', 'height', 'width', 'negative_prompt', 'duration_seconds', 'seed', 'randomize_seed']
+ try0 You have exceeded your ZeroGPU quota (75s requested vs. 41s left). Try again in 20:52:21. Authenticate with a Hugging Face token for more quota - https://huggingface.co/settings/tokens
+ try1 You have exceeded your ZeroGPU quota (75s requested vs. 41s left). Try again in 20:51:20. Authenticate with a Hugging Face token for more quota - https://huggingface.co/settings/tokens
+SPACE Lightricks/ltx-video-distilled endpoints ['/handle_image_upload_for_dims', '/handle_video_upload_for_dims', '/update_task_image', '/update_task_text', '/text_to_video', '/image_to_video', '/video_to_video']
+ no image param ["video_filepath", "current_h", "current_w"]
+SPACE Saravutw/WAN2.2_I2V_LIGHTNING_4-8step_custom endpoints ['/generate_video', '/extract_frame']
+ call /generate_video ['input_image', 'prompt', 'negative_prompt', 'duration_seconds', 'seed', 'randomize_seed']
+ try0 No value provided for required argument: last_image
+ try1 No value provided for required argument: last_image
+SPACE amisima/Wan_2.2_I2V_Studio fail The current space is in the invalid state: PAUSED. Please contact the owner to fix this.
+SPACE tmtanu/wan2.2_14b_i2v_480p_lightning_nsfw_diffusers endpoints ['/generate_video', '/extract_frame']
+ call /generate_video ['input_image', 'prompt', 'negative_prompt', 'duration_seconds', 'seed', 'randomize_seed']
+ try0 No value provided for required argument: last_image
+ try1 No value provided for required argument: last_image
+SPACE Ridinthatjawn/Wan_2.2_I2V_14B_Custom_Lora endpoints ['/lambda', '/lambda_1', '/lambda_2', '/lambda_3', '/lambda_4', '/lambda_5', '/lambda_6', '/lambda_7', '/lambda_8', '/lambda_9', '/_load_repo_files', '/_load_repo_files_1', '/_load_repo_files_2', '/_load_repo_files_3', '/_load_repo_files_4', '/_load_repo_files_5', '/_load_repo_files_6', '/_load_repo_files_7', '/_load_repo_files_8', '/_load_repo_files_9', '/_apply_speed_preset', '/generate_video', '/_clear_all', '/extract_frame', '/save_profile', '/load_profile', '/delete_profile', '/refresh_profiles', '/export_settings', '/import_settings', '/refresh_profiles_1', '/_gpu_estimate_text', '/_gpu_estimate_text_1', '/_gpu_estimate_text_2', '/_gpu_estimate_text_3', '/_gpu_estimate_text_4', '/_gpu_estimate_text_5']
+ call /generate_video ['input_image', 'prompt', 'negative_prompt', 'duration_seconds', 'seed', 'randomize_seed']
+ try0 No value provided for required argument: last_image
+ try1 No value provided for required argument: last_image
+SPACE Vs5523/wan2.2-i2v endpoints ['/generate', '/request_stop']
+ call /generate ['image_input', 'prompt', 'negative_prompt', 'height', 'width', 'seed']
+ try0 Value: 832 is not in the list of choices: [256, 320, 384, 480, 720]
+ try1 Value: 832 is not in the list of choices: [256, 320, 384, 480, 720]
+SPACE guardiancc/image-to-video-cog fail The current space is in the invalid state: RUNTIME_ERROR. Please contact the owner to fix this.
+SPACE Mnichal/uncensored-image-to-video-alchemist fail Could not get Gradio config from: https://mnichal-uncensored-image-to-video-alchemist.static.hf.space
+SPACE Upsampler/wan-2-2-14b-image-to-video endpoints ['/generate_video']
+ call /generate_video ['input_image', 'prompt', 'negative_prompt', 'duration_seconds', 'seed', 'randomize_seed']
+ try0 You have exceeded your ZeroGPU quota (105s requested vs. 41s left). Try again in 20:42:12. Authenticate with a Hugging Face token for more quota - https://huggingface.co/settings/tokens
+ try1 You have exceeded your ZeroGPU quota (105s requested vs. 41s left). Try again in 20:41:11. Authenticate with a Hugging Face token for more quota - https://huggingface.co/settings/tokens
+SPACE preSalesAIAutomation/imagetovideo endpoints ['/generate_video_sync']
+ call /generate_video_sync ['input_image', 'prompt', 'negative_prompt', 'duration_seconds', 'seed', 'randomize_seed']
+ try0 You have exceeded your ZeroGPU quota (105s requested vs. 41s left). Try again in 20:40:10. Authenticate with a Hugging Face token for more quota - https://huggingface.co/settings/tokens
+ try1 You have exceeded your ZeroGPU quota (105s requested vs. 41s left). Try again in 20:39:09. Authenticate with a Hugging Face token for more quota - https://huggingface.co/settings/tokens
+SPACE AST-1320/Wan-2.2-14B-Image-to-Video-Lightning endpoints ['/generate_video', '/sync_download_path', '/lambda', '/_update_auto_lora_preview', '/_update_auto_lora_preview_1', '/extract_frame']
+ call /generate_video ['input_image', 'prompt', 'negative_prompt', 'duration_seconds', 'seed', 'randomize_seed']
+ try0 No value provided for required argument: last_image
+ try1 No value provided for required argument: last_image
