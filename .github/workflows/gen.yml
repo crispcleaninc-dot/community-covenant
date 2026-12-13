@@ -2,24 +2,26 @@ name: mih-gen
 on: { push: { branches: [mih-gen] } }
 permissions: { contents: write }
 jobs:
-  vid:
+  f5:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        shot: [b1_7301, b2_7301, b4_7302, b4_7301]
+        k: [en0, en1]
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q gradio_client huggingface_hub && SHOT=${{ matrix.shot }} python3 gen/vid.py || true
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: sudo apt-get update -q; sudo apt-get install -y -q --fix-missing ffmpeg; printf 'torch==2.4.1\ntorchaudio==2.4.1\n' > c.txt && pip install -q torch==2.4.1 torchaudio==2.4.1 --index-url https://download.pytorch.org/whl/cpu && pip install -q -c c.txt f5-tts
+      - run: mkdir -p out; K=${{ matrix.k }} python3 gen/f5.py > out/log_f5_${{ matrix.k }}.txt 2>&1 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vid-${{ matrix.shot }}
+          name: f5-${{ matrix.k }}
           path: out/
-          if-no-files-found: ignore
   collect:
-    needs: [vid]
+    needs: [f5]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -28,5 +30,5 @@ jobs:
           path: all
           merge-multiple: true
       - run: |
-          git init -q o && cd o && git checkout -q -b mih-vid && cp -r ../all/. . && git add . && git -c user.name=mih-gen -c user.email=noreply@anthropic.com commit -qm "mih video clips"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mih-vid
+          git init -q o && cd o && git checkout -q -b mih-her && cp -r ../all/. . && git add . && git -c user.name=mih-gen -c user.email=noreply@anthropic.com commit -qm "her voice lines"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mih-her
