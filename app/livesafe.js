@@ -46,7 +46,7 @@
   function label() {
     var t = tracks && tracks[order[i]];
     var k = document.querySelector('#ccRadio .meta .k'); if (k) k.textContent = on() ? 'LIVE · Stream-safe music' : (BG ? 'Community Covenant music' : 'Gospel radio');
-    thumbs();
+    thumbs(); var rr = $('ccRadio'); if (rr) rr.classList.toggle('cc-own', active());
     if (!t) { if ($('ccRT')) $('ccRT').textContent = 'Stream-safe music needs the internet'; return; }
     if ($('ccRT')) $('ccRT').textContent = t.title;
     if ($('ccRA')) $('ccRA').textContent = t.mood + ' · ' + t.credit;
@@ -92,12 +92,12 @@
     if (dir > 0) {
       if (up[t.file]) { delete up[t.file]; saveVotes('ccOwnUp', up); log(t, 'unup'); toast('Thumbs-up taken off.'); }
       else { up[t.file] = 1; delete dn[t.file]; saveVotes('ccOwnUp', up); saveVotes('ccOwnDown', dn); log(t, 'up'); toast('Thumbs up. We\u2019ll play this one more often.'); }
-      buildOrder(t.file); thumbs(); return true;
+      buildOrder(t.file); thumbs(); downList(); return true;
     }
     dn[t.file] = 1; delete up[t.file]; saveVotes('ccOwnDown', dn); saveVotes('ccOwnUp', up);
     var own = isOwner(); log(t, own ? 'owner-remove' : 'down');
     toast(own ? 'Thumbs down. It won\u2019t play again, and it\u2019s marked to come off the app for everyone.' : 'Got it. We won\u2019t play that one for you again.');
-    buildOrder(); if (!order.length) { stopAudio(); toast('No music left to play. Thumbs-downs can be undone from your profile.'); return true; }
+    downList(); buildOrder(); if (!order.length) { stopAudio(); toast('No music left to play. You can put tracks back from your profile.'); return true; }
     i = 0; play(); return true;
   }
 
@@ -150,7 +150,36 @@
   };
 
   /* The LIVE switch: a small button in the music player, plus a floating one at the top of Wisdom Reels. */
+  /* ---------- Dec 14 2026: clear Keep / Remove buttons + "turned down" list in the profile ---------- */
+  function voteBtns(where, cls) {
+    var w = document.createElement('span'); w.className = cls;
+    w.innerHTML = '<button type="button" data-v="1" title="I like this one: play it more often">\uD83D\uDC4D Keep</button><button type="button" data-v="-1" title="Not for me: remove it">\uD83D\uDC4E Remove</button>';
+    w.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) vote(+b.getAttribute('data-v')); });
+    return w;
+  }
+  function downList() {
+    var host = document.getElementById('settingsView'); if (!host) return;
+    var card = $('ccOwnDownCard');
+    if (!card) {
+      card = document.createElement('div'); card.id = 'ccOwnDownCard'; card.className = 'card';
+      var legal = null; host.querySelectorAll('.card h3').forEach(function (h) { if (/Legal/.test(h.textContent)) legal = h.parentNode; });
+      if (legal) host.insertBefore(card, legal); else host.appendChild(card);
+      card.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-back]'); if (!b) return;
+        var dn = votes('ccOwnDown'), f = b.getAttribute('data-back'); delete dn[f]; saveVotes('ccOwnDown', dn);
+        var t = (tracks || []).filter(function (x) { return x.file === f; })[0]; if (t) log(t, 'putback');
+        if (tracks) buildOrder(cur() && cur().file); downList(); toast('Put back. It can play again.');
+      });
+    }
+    var dn = votes('ccOwnDown'), files = Object.keys(dn), own = isOwner();
+    var name = function (f) { var t = (tracks || []).filter(function (x) { return x.file === f; })[0]; return t ? t.title : f.replace(/\.mp3$/, '').replace(/-/g, ' '); };
+    card.innerHTML = '<h3>' + (own ? 'Music marked for removal' : 'Music I turned down') + '</h3>' +
+      '<p class="hint">' + (own ? 'You turned these down in Live music. They no longer play, and they come off the app for everyone at the next update.' : 'You turned these down. They won\u2019t play for you.') + '</p>' +
+      (files.length ? files.map(function (f) { return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid rgba(0,0,0,.08)"><span>' + name(f).replace(/[<>&]/g, '') + '</span><button class="btn ghost small" data-back="' + f.replace(/"/g, '') + '">Put back</button></div>'; }).join('') : '<p class="hint" style="margin:6px 0 0">Nothing yet. While Live music plays, tap \uD83D\uDC4E Remove on a track you don\u2019t want.</p>');
+  }
   function paint() {
+    var r = $('ccRadio'); if (r) r.classList.toggle('cc-own', active());
+    document.querySelectorAll('.cc-live-vote').forEach(function (v) { v.style.display = on() ? '' : 'none'; });
     document.querySelectorAll('.cc-live-btn').forEach(function (b) {
       b.classList.toggle('lv', on()); b.setAttribute('aria-pressed', on() ? 'true' : 'false');
       b.title = on() ? 'Live mode is ON: stream-safe music only. Tap to turn off.' : 'Going live? Tap for stream-safe music only.';
@@ -163,7 +192,12 @@
       '.cc-live-btn.lv{background:#d33;border-color:#d33}' +
       '.cc-live-btn.lv::before{content:"\\25CF ";}';
     document.head.appendChild(css);
+    css.textContent += '.cc-vote{display:none;gap:6px;width:100%;margin-top:6px}#ccRadio.cc-own .cc-vote{display:flex}' +
+      '.cc-vote button,.cc-live-vote button{width:auto!important;padding:0 12px;border-radius:999px;border:0;background:rgba(255,255,255,.16);color:#fff;font:700 13px "Source Sans 3",Arial,sans-serif;height:32px;cursor:pointer}' +
+      '#ccRadio.cc-own #ccRUp,#ccRadio.cc-own button[onclick="ccRadioDown()"]{display:none}' +
+      '.cc-live-vote{display:inline-flex;gap:4px;margin-left:4px;pointer-events:auto}.cc-live-vote button{height:28px;font-size:12px;padding:0 9px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.5)}';
     var ctl = document.querySelector('#ccRadio .ctl');
+    if (ctl && !ctl.querySelector('.cc-vote')) ctl.appendChild(voteBtns(ctl, 'cc-vote'));
     if (ctl && !ctl.querySelector('.cc-live-btn')) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'cc-live-btn'; b.textContent = 'LIVE';
       b.onclick = function () { ccLive.set(!on()); }; ctl.appendChild(b);
@@ -174,6 +208,10 @@
       c.onclick = function () { ccLive.set(!on()); if (on() && !($('ccRadio') && $('ccRadio').classList.contains('on'))) ccLive.start(); };
       tb.insertBefore(c, tb.firstChild);
     }
+    /* Keep / Remove live in the music bar (it shows over the reels too); the reels top bar has no room on phones */
+    downList();
+    var sv = document.getElementById('settingsView');
+    if (sv && window.MutationObserver && !sv.__ccObs) { sv.__ccObs = 1; new MutationObserver(function () { if (sv.classList.contains('active')) { if (!tracks) load(downList); else downList(); } }).observe(sv, { attributes: true, attributeFilter: ['class'] }); }
     paint();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addButtons); else addButtons();
