@@ -1,0 +1,35 @@
+# Dec 15 2026: copies the Spanish, French and Swahili Wisdom Reel voices (reels 90-393) and the three
+# translation files from the family-hub build branches into this app. Runs only when this file changes.
+# It keeps the existing voices for reels 0-89 (only adds one that was missing) and touches no other file.
+name: i18n-sync
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/i18n-sync.yml']
+permissions: { contents: write }
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          declare -A SHA=( [es]=e7e53ee512e0fb34fede30105e8bf4058283eb8c [fr]=c980a46b58a89e3b371cd8fb73c15c7fc5862f26 [sw]=8e9cd8a4ea3fc5925efde815027f6cfb1bd00474 )
+          declare -A SUM=( [es]=686cb87d5e14e37296ca3ffe0c96ad04c9b39b07 [fr]=a259b2f4c088625a19631794ccf999080e984f17 [sw]=db46031efdf281c8c457b5f9d63c28f3eed96036 )
+          for l in es fr sw; do
+            rm -rf /tmp/src && git clone -q --depth 1 --single-branch -b reels-i18n-$l https://github.com/crispcleaninc-dot/family-hub.git /tmp/src
+            [ "$(git -C /tmp/src rev-parse HEAD)" = "${SHA[$l]}" ] || { echo "reels-i18n-$l moved since it was checked"; exit 1; }
+            echo "${SUM[$l]}  /tmp/src/out/reels-$l.json" | sha1sum -c -
+            for i in $(seq 0 393); do
+              f=/tmp/src/out/reels-$l/$i.mp3
+              [ $i -ge 90 ] || [ ! -e assets/reels-$l/$i.mp3 ] || continue   # keep the existing 0-89 voices; add any that were missing (French reel 5)
+              [ $(stat -c%s $f) -gt 2000 ] || { echo "too small $f"; exit 1; }
+              cp $f assets/reels-$l/$i.mp3
+            done
+            cp /tmp/src/out/reels-$l.json assets/reels-i18n/$l.json
+            echo "$l: $(ls assets/reels-$l | wc -l) files"
+          done
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          git add assets/reels-es assets/reels-fr assets/reels-sw assets/reels-i18n
+          git commit -qm "Wisdom Reels: Spanish, French and Swahili voices and text for reels 90-393 (all 394 now translated)"
+          git push origin HEAD:main
