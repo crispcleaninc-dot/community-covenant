@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Our Music Catalog — Community Covenant</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="../config.js"></script>
+<script src="bridge.js"></script>
+<!-- Dec 21 2026: Our Music Catalog. Every song made for Community Covenant in one place: play it, approve it or say
+     "not for us", and choose where it is used (Opening of lives, Closing, Wisdom Reels, Under voices). Approvals save on
+     this device and to the account (key ccMusicCatalog) and the program builders read them (family-hub music.json). -->
+<style>
+  :root{--cream:#f5efe4;--card:#fffaf1;--plum:#3d2b56;--gold:#b8934a;--ink:#2a2030;--line:#e8dcc6;--ok:#3f6b2e;--no:#b3532f}
+  *{box-sizing:border-box} body{margin:0;background:var(--cream);color:var(--ink);font-family:"Source Sans 3",Arial,sans-serif}
+  header{background:var(--plum);color:var(--cream);padding:16px}
+  header h1{font-family:"Cormorant Garamond",Georgia,serif;margin:0;font-size:1.7em}
+  header p{margin:4px 0 0;color:#e9c983;font-size:.92em}
+  .wrap{max-width:760px;margin:0 auto;padding:12px}
+  .bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .bar button{background:#efe5d3;color:var(--plum);border:0;border-radius:999px;padding:7px 12px;font:inherit;font-size:.85em;cursor:pointer}
+  .bar button.on{background:var(--gold);color:#fff;font-weight:700}
+  .song{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0}
+  .song.ok{border-color:var(--ok)} .song.no{opacity:.6}
+  .top{display:flex;gap:10px;align-items:center}
+  .play{width:46px;height:46px;border-radius:50%;border:0;background:var(--plum);color:#fff;font-size:1.1em;cursor:pointer;flex:none}
+  .t{flex:1;min-width:0} .t b{display:block} .t small{color:#7a6c5c}
+  .st{font-size:.75em;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
+  .st.ok{background:#eaf3e2;color:var(--ok)} .st.no{background:#fbe9e4;color:var(--no)} .st.new{background:#f1e9d9;color:#8a6d3b}
+  .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .acts button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:.85em;cursor:pointer;color:var(--ink)}
+  .acts button.okb.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .acts button.nob.on{background:var(--no);color:#fff;border-color:var(--no)}
+  .acts button.use.on{background:var(--gold);color:#fff;border-color:var(--gold)}
+  .lbl{font-size:.72em;letter-spacing:1.5px;text-transform:uppercase;color:var(--plum);font-weight:700;margin-top:8px}
+  textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:8px;font:inherit;min-height:44px;background:#fff}
+  .note{font-size:.85em;color:#7a6c5c} a{color:var(--plum)}
+  .sum{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}
+</style>
+</head>
+<body>
+<header><h1>Our Music Catalog</h1><p>Play every song we made. Approve it, or mark it “not for us”. Choose where each one is used.</p></header>
+<div class="wrap">
+  <div class="sum" id="sum"></div>
+  <div class="bar" id="filt"><button data-f="all" class="on">All</button><button data-f="new">Needs my ear</button><button data-f="ok">Approved</button><button data-f="no">Not for us</button><button data-f="Opening">Opening</button><button data-f="Closing">Closing</button></div>
+  <div id="list"><p class="note">Loading the songs…</p></div>
+  <p class="note">Your choices save on this phone or computer and to your account. The lives and programs use only songs marked <b>Approved</b>, in the places you pick. Nothing plays under the voices unless you choose “Under voices”.</p>
+  <p class="note"><a href="index.html">‹ Back to Community Covenant</a></p>
+</div>
+<audio id="au" preload="none"></audio>
+<script>
+(function(){
+  'use strict';
+  var FH='https://raw.githubusercontent.com/crispcleaninc-dot/family-hub/';
+  var USES=['Opening','Closing','Wisdom Reels','Under voices'];
+  var EXTRA=[
+    {file:'fh:melody-out-m1/guide-m1.mp3',title:'Melody handler beat 1',note:'Made Dec 16 from your beat guide'},
+    {file:'fh:melody-out-m2/guide-m2.mp3',title:'Melody handler beat 2',note:'Made Dec 16'},
+    {file:'fh:melody-out-m3/guide-m3.mp3',title:'Melody handler beat 3',note:'Made Dec 16'},
+    {file:'fh:melody-out-m4/guide-m4.mp3',title:'Melody handler beat 4',note:'Made Dec 16'},
+    {file:'fh:stream-intro/Wisdom_Reels_Drum.mp3',title:'Opening drum (the one used Dec 16–21)',note:'You said the starting drum gives you a headache'}
+  ];
+  var KEY='ccMusicCatalog';
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){return {};}}
+  function save(c){try{localStorage.setItem(KEY,JSON.stringify(c));}catch(e){} try{if(window.ccPrefsChanged)window.ccPrefsChanged();}catch(e){} paint();}
+  /* first time: the three settling tracks you approved on Dec 6 start as Approved for Opening and Closing */
+  var DEF={'flute-drum-birds-wind.mp3':1,'settling-mix.mp3':1,'hand-drum-birds-wind.mp3':1};
+  var songs=[], filt='all', playing=null;
+  function url(f){return f.indexOf('fh:')===0?FH+f.slice(3):'../assets/streamsafe/'+f;}
+  function st(f){var c=load()[f]; if(c&&c.ok===true)return 'ok'; if(c&&c.ok===false)return 'no'; if(!c&&DEF[f])return 'ok'; return 'new';}
+  function uses(f){var c=load()[f]; if(c&&c.use)return c.use; return DEF[f]?['Opening','Closing']:[];}
+  function set(f,patch){var c=load(); var o=c[f]||{ok:DEF[f]?true:null,use:uses(f)}; for(var k in patch)o[k]=patch[k]; o.t=Date.now(); c[f]=o; save(c);}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function paint(){
+    var L=document.getElementById('list'), n={ok:0,no:0,new:0};
+    songs.forEach(function(s){n[st(s.file)]++;});
+    document.getElementById('sum').innerHTML='<b>'+songs.length+' songs</b> · '+n.ok+' approved · '+n.new+' need your ear · '+n.no+' not for us';
+    var h='';
+    songs.forEach(function(s,i){
+      var S=st(s.file),U=uses(s.file),c=load()[s.file]||{};
+      if(filt==='ok'&&S!=='ok'||filt==='no'&&S!=='no'||filt==='new'&&S!=='new')return;
+      if((filt==='Opening'||filt==='Closing')&&!(S==='ok'&&U.indexOf(filt)>=0))return;
+      h+='<div class="song '+S+'"><div class="top"><button class="play" data-p="'+i+'">'+(playing===i?'❚❚':'▶')+'</button><div class="t"><b>'+esc(s.title)+'</b><small>'+esc(s.note||'')+'</small></div><span class="st '+S+'">'+(S==='ok'?'Approved':S==='no'?'Not for us':'Needs your ear')+'</span></div>'+
+        '<div class="acts"><button class="okb'+(S==='ok'?' on':'')+'" data-ok="'+i+'">✓ Approve</button><button class="nob'+(S==='no'?' on':'')+'" data-no="'+i+'">✗ Not for us</button></div>'+
+        (S==='ok'?'<div class="lbl">Use it for</div><div class="acts">'+USES.map(function(u){return '<button class="use'+(U.indexOf(u)>=0?' on':'')+'" data-u="'+i+'" data-use="'+u+'">'+u+'</button>';}).join('')+'</div>':'')+
+        '<div class="lbl">My notes</div><textarea data-n="'+i+'" placeholder="What you like or want changed">'+esc(c.notes||'')+'</textarea></div>';
+    });
+    L.innerHTML=h||'<p class="note">Nothing here.</p>';
+  }
+  var au=document.getElementById('au');
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b)return;
+    if(b.dataset.f){filt=b.dataset.f;document.querySelectorAll('#filt button').forEach(function(x){x.classList.toggle('on',x===b);});paint();return;}
+    if(b.dataset.p!=null){var i=+b.dataset.p; if(playing===i){au.pause();playing=null;} else {au.src=url(songs[i].file); au.play().catch(function(){}); playing=i;} paint(); return;}
+    if(b.dataset.ok!=null){set(songs[+b.dataset.ok].file,{ok:true});return;}
+    if(b.dataset.no!=null){var f=songs[+b.dataset.no].file; set(f,{ok:false,use:[]}); if(playing===+b.dataset.no){au.pause();playing=null;} return;}
+    if(b.dataset.u!=null){var f2=songs[+b.dataset.u].file,U=uses(f2).slice(),u=b.dataset.use,k=U.indexOf(u); if(k>=0)U.splice(k,1); else U.push(u); set(f2,{use:U}); return;}
+  });
+  var nt=null; document.addEventListener('input',function(e){var t=e.target; if(t.dataset.n==null)return; clearTimeout(nt); nt=setTimeout(function(){var c=load(),f=songs[+t.dataset.n].file,o=c[f]||{ok:DEF[f]?true:null,use:uses(f)}; o.notes=t.value; c[f]=o; try{localStorage.setItem(KEY,JSON.stringify(c));}catch(x){} try{if(window.ccPrefsChanged)window.ccPrefsChanged();}catch(x){}},600);});
+  au.addEventListener('ended',function(){playing=null;paint();});
+  window.ccMusicCatalogExport=function(){var out={};songs.forEach(function(s){out[s.file]={title:s.title,approved:st(s.file)==='ok',not_for_us:st(s.file)==='no',use:st(s.file)==='ok'?uses(s.file):[],notes:(load()[s.file]||{}).notes||''};});return out;};
+  fetch('../assets/streamsafe/streamsafe.json').then(function(r){return r.json();}).then(function(d){
+    (d.tracks||[]).forEach(function(t){songs.push({file:t.file,title:t.title||t.file,note:(t.mood||t.category||'Live mode track')+(t.credit?' · '+t.credit:'')});});
+    (d.resting||[]).forEach(function(t){songs.push({file:t.file,title:(t.title||t.file),note:'Resting (taken out of Live mode on Dec 6)'});});
+    songs=songs.concat(EXTRA); paint();
+  }).catch(function(){songs=EXTRA.slice();paint();});
+})();
+</script>
+</body>
+</html>
