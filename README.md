@@ -41,3 +41,10 @@ Additive add-on: `app/covertocover.js`.
 - In the Word: one tap fills "What did you read today?" with today's Cover to Cover reading.
 - Same choice in Settings → Reading Plan. Saved on the device and to the member's account (ccReadPlan, ccC2CStart, ccC2CDone).
 - Plan source: the "FNF Cover to Cover — 365-Day Bible Reading & Video Plan" sheet.
+
+## Visitor counter (Dec 23 2026)
+Additive add-on: `app/visitors.js` + `server/CovenantVisitors.gs` (after CovenantConnect.gs and CovenantPrefs.gs in the Apps Script project).
+- Counts people who never sign in: home page seen, app opened, listened, sign-up started, sign-up finished, has an account.
+- Visitor ID = scrambled code from the first visit's IP address + 4 characters of the device number. The IP address is never stored.
+- Never tracks A warm place tonight, Ask for Help or team chat. The private family mode (`?family=1`) is not counted.
+- Sheet: Covenant — Visitors ("At a glance" tab is live). Team Summary gets a Visitors tab each morning.

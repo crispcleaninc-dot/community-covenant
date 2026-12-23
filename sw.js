@@ -3,6 +3,7 @@
  * v9 (2026-11-20): app/family.js added to the saved app files.
  * v24 (2026-11-30): app/livesafe.js (Live / Stream-safe music) added to the saved app files.
  * v38 (2026-12-13): Wisdom Reels add Workplace Prayer, In Transition, They Burned the Bridge, Pray for Your Enemies, Faith and Finance.
+ * v47 (2026-12-23): app/visitors.js (visitor counter; no change on screen).
  * v46 (2026-12-21): app/music.html (Our Music Catalog: play, approve, choose where each song is used).
  * v45 (2026-12-21): app/journal.js (Cover to Cover Journal: today's page, prayer list, verses to remember, reminder) added.
  * v34 (2026-12-07): app/biblereader.js (Hear the Word: Bible read aloud) added; Bible chapters already opened are kept (cache cc-bible-v1).
@@ -19,10 +20,10 @@
  *  - Calls to the Apps Script server are never cached here (app/bridge.js handles offline data). */
 try { importScripts('notify-sw.js'); } catch (e) {} // Cyars Notify: alerts + taps
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch (e) {}
-var CACHE = 'cc-shell-v46';
+var CACHE = 'cc-shell-v47';
 var MEDIA = 'cc-media-v1';
 var RUNTIME = 'cc-runtime-v1';
-var SHELL = ['./notify.js', './notify-sw.js', './', 'index.html', 'app/', 'app/index.html', 'app/bridge.js', 'app/connect.js', 'app/shelter.js', 'app/family.js', 'app/covertocover.js', 'app/share.js', 'app/cast.js', 'app/livesafe.js', 'app/biblereader.js', 'app/journal.js', 'app/music.html', 'config.js', 'chat.html', 'manifest.webmanifest',
+var SHELL = ['./notify.js', './notify-sw.js', './', 'index.html', 'app/', 'app/index.html', 'app/bridge.js', 'app/connect.js', 'app/shelter.js', 'app/family.js', 'app/covertocover.js', 'app/share.js', 'app/cast.js', 'app/livesafe.js', 'app/biblereader.js', 'app/journal.js', 'app/visitors.js', 'app/music.html', 'config.js', 'chat.html', 'manifest.webmanifest',
   'icons/icon-32.png', 'icons/icon-96.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
   'assets/faith-findings-logo.jpg', 'assets/how-it-works-poster.jpg', 'assets/offline-files.json'];
 var RUNTIME_HOSTS = /^(fonts\.googleapis\.com|fonts\.gstatic\.com|images\.unsplash\.com|i\.ytimg\.com)$/;
