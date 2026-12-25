@@ -5,7 +5,9 @@
  *                      them find income), who to pay (provider), prayer request, photo of the bill. PRIVATE: only the
  *                      Community Covenant team sees it (server sheet "Covenant — Needs").
  *  - I want to help  : pray, give, job leads, skills, connections, visit/call; which kinds of need (sheet "Covenant — Helpers").
- *  - Needs board     : PUBLIC counts by type only (Medical, Rent, Food, ...): placed vs met. No names, places, amounts or stories.
+ *  - Needs board     : PUBLIC counts by type, plus (only if the member says yes) screen name, age, town, type and amount,
+ *                      shown in the currency of the person in need and of the person looking. Never a real name or story.
+ *                      v3: identity, location and the bill are checked by the team before any help is given.
  *  - Ticker          : a one-line scrolling board on the home screen ("Needs placed 12 · Needs met 5 · Medical · Rent ...").
  * Biblical frame shown in the sheet: Acts 4:35, Acts 6:3, 1 Tim 5:4,8, 2 Thess 3:10, 2 Cor 8:21, Psalm 121:1-2.
  * v2 (Dec 25 2026): fill out the need first; at Send the person joins (free) or signs in. Status emails follow automatically.
@@ -60,6 +62,7 @@
     '#mcSheet table{width:100%;border-collapse:collapse;font-size:.92em}' +
     '#mcSheet td,#mcSheet th{padding:8px 6px;border-bottom:1px solid #eadfca;text-align:left}' +
     '#mcSheet th{color:#3d2b56;font-size:.78em;letter-spacing:1px;text-transform:uppercase}' +
+    '#mcSheet .need{border:1px solid #e8dcc6;border-radius:14px;padding:12px;margin-top:10px;background:#fff;color:#2a2030;font-size:1rem;line-height:1.45}' +
     '#mcSheet ul.how{padding-left:18px;margin:6px 0 0;line-height:1.5;font-size:.92em}' +
     '#mcSheet .join{background:#f6efe2;border:1px solid #d9c9a8;border-radius:14px;padding:14px;font-weight:400}' +
     '#mcSheet .join h4{margin:0 0 6px;font-size:1.15em;color:#3d2b56}#mcSheet .join p{margin:6px 0;line-height:1.45}#mcSheet #mjMsg{font-weight:700;margin-top:10px}' +
@@ -124,7 +127,8 @@
   }
   function needForm() {
     return '<div id="mnMine"></div><div class="card"><h3>I have a need</h3>' +
-      '<div class="hint">Tell us exactly what is needed so we can pray, look for help where you live, and, when we can, pay the bill straight to the provider. Only the Community Covenant team sees these answers. The public board shows only the <i>type</i> of need, never your name or story.</div>' +
+      '<div class="hint">Tell us exactly what is needed so we can pray, look for help where you live, and, when we can, pay the bill straight to the provider. Only the Community Covenant team sees these answers. The public board never shows your name, contact details or story.</div>' +
+      '<div class="hint" style="margin-top:8px"><b>Before you can receive help,</b> the team must check who you are, where you live, and the bill or other proof of the need. When help comes, we pay the provider directly when possible, or ask for the receipt. Please do not upload a picture of your ID here.</div>' +
       '<div class="hint" style="margin-top:8px"><b>Fill this out first.</b> When you press Send, you will join Community Covenant (free) or sign in, so we can email you a status update every day. Your answers stay on this phone while you type, so you can leave and come back.</div>' +
       contactFields('mn') +
       '<label>What kind of need?</label>' + chips('mnType', TYPES, false) +
@@ -143,7 +147,8 @@
       '<label for="mnPayee">Who would be paid? (hospital, landlord, school, lender)</label><input type="text" id="mnPayee" placeholder="Name of the provider, if you know">' +
       '<label for="mnProof">Photo of the bill, invoice or notice</label><input type="file" id="mnProof" accept="image/*">' +
       '<label for="mnPrayer">What should we pray for?</label><textarea id="mnPrayer"></textarea>' +
-      '<label class="agree"><input type="checkbox" id="mnAgree"><span>I understand: the team prays first, reviews every need, may ask for proof, and pays the provider directly when possible. Help depends on what God provides through the members and is not promised. The team may also point me to help where I live.</span></label>' +
+      '<label class="agree"><input type="checkbox" id="mnAgree"><span>I understand: the team prays first, reviews every need, checks my identity, my location and proof of the need before any help is given, and pays the provider directly when possible. Help depends on what God provides through the members and is not promised. The team may also point me to help where I live.</span></label>' +
+      '<label class="agree"><input type="checkbox" id="mnBoard"><span><b>Show my need on the public board.</b> People will see a random screen name (like Lily-4821), my age, my town and country, the type of need and the amount. Never my name. If you leave this empty, only the count goes up.</span></label>' +
       '<button type="button" class="go" id="mnGo">Send my need to the team</button><div class="out" id="mnOut" role="status"></div></div>';
   }
   function helpForm() {
@@ -158,10 +163,11 @@
       '<button type="button" class="go" id="mhGo">Send my offer to the team</button><div class="out" id="mhOut" role="status"></div></div>';
   }
   function boardView() {
-    return '<div class="card"><h3>Needs board</h3><div class="hint">What God is doing through this community. Only the type of need is shown, never names or stories.</div>' +
+    return '<div class="card"><h3>Needs board</h3><div class="hint">What God is doing through this community. Each person has a random screen name. Real names and stories are never shown.</div>' +
       '<div id="mcBoard" class="hint" style="margin-top:10px">Loading\u2026</div></div>' +
       '<div class="card"><h3>How it works</h3><ul class="how">' +
       '<li><b>Measured need.</b> "Distribution was made unto every man according as he had need" (Acts 4:35). We ask for the exact amount and the bill.</li>' +
+      '<li><b>Checked first.</b> Before anyone receives help, the team checks their identity, their location and the bill. The money goes to the provider when possible, or we ask for the receipt.</li>' +
       '<li><b>Appointed people.</b> Like the seven "of honest report" in Acts 6:3, a small team reviews each need.</li>' +
       '<li><b>Family, church and local help first.</b> 1 Timothy 5:4, 8. We help people find programs where they live.</li>' +
       '<li><b>Work is part of the plan.</b> 2 Thessalonians 3:10. We share job leads and skills.</li>' +
@@ -173,10 +179,39 @@
     if (!board || !board.success) { box.textContent = board ? 'The board will fill in as needs are placed and met. Check back soon.' : 'Loading\u2026'; return; }
     var rows = TYPES.map(function (t) { var b = board.byType[t] || { placed: 0, met: 0 }; return b.placed ? '<tr><td>' + esc(t) + '</td><td>' + b.placed + '</td><td>' + b.met + '</td></tr>' : ''; }).join('');
     box.innerHTML = '<div class="stats"><div><b>' + board.placed + '</b><span>Placed</span></div><div><b>' + board.inProgress + '</b><span>In progress</span></div><div><b>' + board.met + '</b><span>Met</span></div></div>' +
-      (rows ? '<table><tr><th>Type</th><th>Placed</th><th>Met</th></tr>' + rows + '</table>' : '<div>No needs placed yet. Be the first to declare a need or offer to help.</div>');
+      (rows ? '<table><tr><th>Type</th><th>Placed</th><th>Met</th></tr>' + rows + '</table>' : '<div>No needs placed yet. Be the first to declare a need or offer to help.</div>') + linesHtml();
+    if ($('mcCur')) $('mcCur').addEventListener('change', function () { try { localStorage.setItem('ccMyCur', this.value); } catch (e) {} paintBoard(); paintTicker(); });
+  }
+  /* ---------- both currencies (v3): the need in its own currency and in the money of the person looking ---------- */
+  var CURS = ['USD', 'KES', 'NGN', 'GHS', 'UGX', 'TZS', 'ZAR', 'RWF', 'ETB', 'XAF', 'XOF', 'CDF', 'ZMW', 'EUR', 'GBP', 'CAD', 'AUD', 'JMD', 'HTG', 'MXN', 'BRL', 'INR', 'PHP', 'CNY'], rates = null;
+  var REG = { US: 'USD', KE: 'KES', NG: 'NGN', GH: 'GHS', UG: 'UGX', TZ: 'TZS', ZA: 'ZAR', RW: 'RWF', ET: 'ETB', CM: 'XAF', SN: 'XOF', CI: 'XOF', CD: 'CDF', ZM: 'ZMW', GB: 'GBP', CA: 'CAD', AU: 'AUD', JM: 'JMD', HT: 'HTG', MX: 'MXN', BR: 'BRL', IN: 'INR', PH: 'PHP', FR: 'EUR', DE: 'EUR', ES: 'EUR', IT: 'EUR', NL: 'EUR', BE: 'EUR', IE: 'EUR' };
+  function code(c) { c = String(c || '').toUpperCase().replace(/[^A-Z$\u20AC\u00A3\u20A6]/g, ''); return { '$': 'USD', 'US$': 'USD', 'US': 'USD', 'DOLLARS': 'USD', 'DOLLAR': 'USD', 'KSH': 'KES', 'KSHS': 'KES', 'SHILLINGS': 'KES', 'NAIRA': 'NGN', '\u20A6': 'NGN', '\u20AC': 'EUR', '\u00A3': 'GBP', 'CEDIS': 'GHS' }[c] || c; }
+  function myCur() { try { var s = localStorage.getItem('ccMyCur'); if (s) return s; } catch (e) {} return REG[((navigator.language || '').split('-').pop() || '').toUpperCase()] || 'USD'; }
+  function money(n, c) { return c + ' ' + Number(n).toLocaleString('en-US', { maximumFractionDigits: n < 100 ? 2 : 0 }); }
+  function other(x) { /* the same amount in the viewer's currency, or '' if it can't be worked out */
+    var a = code(x.cur), b = myCur(); if (!x.amount || !rates || a === b || !rates[a] || !rates[b]) return '';
+    return 'about ' + money(x.amount / rates[a] * rates[b], b);
+  }
+  function loadRates() {
+    if (rates) return;
+    try { var k = JSON.parse(localStorage.getItem('ccRates') || 'null'); if (k && Date.now() - k.at < 432e5) { rates = k.r; return; } } catch (e) {}
+    fetch('https://open.er-api.com/v6/latest/USD').then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.rates) return; rates = j.rates; try { localStorage.setItem('ccRates', JSON.stringify({ at: Date.now(), r: rates })); } catch (e) {}
+      paintBoard(); paintTicker();
+    }).catch(function () {});
+  }
+  function linesHtml() {
+    var L = (board && board.lines) || []; if (!L.length) return '';
+    return '<label for="mcCur">Show amounts in my currency too</label><select id="mcCur">' + CURS.concat(CURS.indexOf(myCur()) < 0 ? [myCur()] : []).map(function (c) { return '<option' + (c === myCur() ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
+      L.map(function (x) {
+        var o = other(x);
+        return '<div class="need"><b>' + esc(x.name) + '</b>' + (x.age ? ' \u00B7 ' + (/^\d/.test(x.age) ? 'age ' : '') + esc(x.age) : '') + (x.place ? ' \u00B7 ' + esc(x.place) : '') +
+          '<div class="amt">' + esc(x.type) + (x.amount ? ': <b>' + esc(money(x.amount, code(x.cur) || 'USD')) + '</b>' + (o ? ' <span class="hint">(' + esc(o) + ')</span>' : '') : '') + '</div>' +
+          '<span class="hint">' + esc(x.status) + (x.got ? ', ' + esc(money(x.got, code(x.cur) || 'USD')) + ' met so far' : '') + ' \u00B7 ' + (x.checked ? '\u2713 Identity, location and need checked' : 'Not checked yet') + '</span></div>';
+      }).join('') + '<div class="hint" style="margin-top:8px">Converted amounts are estimates. <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></div>';
   }
   function loadBoard(cb) {
-    run('needsBoard', [], function (r) { board = r; paintBoard(); paintTicker(); if (cb) cb(); });
+    run('needsBoard', [], function (r) { board = r; if (r && r.lines && r.lines.length) loadRates(); paintBoard(); paintTicker(); if (cb) cb(); });
   }
   function shrink(file, cb) {
     if (!file) return cb('');
@@ -201,7 +236,7 @@
       name: v('mnName'), email: v('mnEmail'), phone: v('mnPhone'), country: v('mnCountry'), city: v('mnCity'),
       type: picked('mnType')[0] || 'Other', what: v('mnWhat'), currency: v('mnCur'), amount: v('mnAmt'), usd: v('mnUsd'), due: v('mnDue'),
       grows: picked('mnGrows')[0] || '', growsHow: v('mnGrowsHow'), household: v('mnHouse'), income: v('mnIncome'), job: v('mnJob'),
-      asked: v('mnAsked'), skills: v('mnSkills'), payee: v('mnPayee'), prayer: v('mnPrayer'), agree: !!($('mnAgree') && $('mnAgree').checked)
+      asked: v('mnAsked'), skills: v('mnSkills'), payee: v('mnPayee'), prayer: v('mnPrayer'), agree: !!($('mnAgree') && $('mnAgree').checked), showBoard: !!($('mnBoard') && $('mnBoard').checked)
     };
     if (!f.name) { out.textContent = 'Please add your name.'; return; }
     if (user() && user().email) f.email = user().email;
@@ -291,7 +326,7 @@
     var u = user(), box = $('mnMine'); if (!box || !u || !u.token) return;
     run('myNeeds', [u.token], function (r) {
       var n = (r && r.needs) || [], b = $('mnMine'); if (!b || !n.length) return;
-      b.innerHTML = '<div class="card"><h3>My requests</h3><table><tr><th>Request</th><th>Status</th></tr>' + n.map(function (x) { return '<tr><td>' + esc(x.type) + '<br><span class="hint">' + esc(x.ref) + '</span></td><td>' + esc(x.status) + '</td></tr>'; }).join('') + '</table></div>';
+      b.innerHTML = '<div class="card"><h3>My requests</h3><table><tr><th>Request</th><th>Status</th></tr>' + n.map(function (x) { return '<tr><td>' + esc(x.type) + '<br><span class="hint">' + esc(x.ref) + '</span>' + (x.shown && x.screen ? '<br><span class="hint">On the board as ' + esc(x.screen) + '</span>' : '') + '</td><td>' + esc(x.status) + (x.missing && x.missing.length && !/^(Met|Closed)$/.test(x.status) ? '<br><span class="hint">Still to check: ' + esc(x.missing.join(', ')) + '</span>' : '') + '</td></tr>'; }).join('') + '</table></div>';
     }, function () {});
   }
   function sendHelp() {
@@ -343,9 +378,10 @@
 
   /* ---------- home screen: button + ticker ---------- */
   function tickerText() {
-    if (!board || !board.success) return 'Have a need, or want to help? Tap here. Only the type of need is ever shown.';
+    if (!board || !board.success) return 'Have a need, or want to help? Tap here. Real names are never shown.';
     var parts = ['Needs placed: ' + board.placed, 'In progress: ' + board.inProgress, 'Needs met: ' + board.met];
     TYPES.forEach(function (t) { var b = board.byType[t]; if (b && b.placed) parts.push(t + ': ' + b.placed + ' placed, ' + b.met + ' met'); });
+    ((board.lines) || []).filter(function (x) { return x.status !== 'Met'; }).slice(0, 5).forEach(function (x) { var o = other(x); parts.push([x.name, x.age ? (/^\d/.test(x.age) ? 'age ' : '') + x.age : '', x.place, x.type, x.amount ? money(x.amount, code(x.cur) || 'USD') + (o ? ' (' + o + ')' : '') : ''].filter(String).join(', ')); });
     parts.push('Tap to declare a need or offer help');
     return parts.join('   \u2022   ');
   }

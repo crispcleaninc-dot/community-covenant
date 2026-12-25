@@ -55,3 +55,9 @@ Additive add-on (Dec 25 2026): `app/needs.js` + `server/CovenantNeeds.gs` — Me
 - Fill out the need first; Send asks the person to join or sign in. New sign-ups are held as "Awaiting sign-up" and released by themselves once the email is verified (existing 5-minute timer).
 - Members get an email at each status change and one a day (from 9 AM Eastern) until Met or Closed. Script property NEED_UPDATES=OFF pauses the daily ones.
 - Team Desk: Approve, Assign (matched helpers), Need met, Close. The team gets one summary a day of what is waiting.
+
+## Member Connector v3 (Dec 25 2026)
+
+- Board lines (only if the member ticks "Show my need"): random screen name, age from account date of birth, town/country, type, amount in the need's currency and the viewer's currency.
+- Approve, Assign, Partly met and Met are blocked until identity, location and the bill are checked on the Team Desk; Met also needs "Money went to the need". ID pictures are never stored.
+- Older needs stay counts-only. sw v49.

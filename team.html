@@ -52,7 +52,7 @@
     <div class="card"><h2>Conversations</h2><div id="list" class="hint">Loading…</div>
       <button class="alt" onclick="refresh()">Refresh</button></div>
     <div class="card" id="mcCard" style="margin-top:14px"><h2>Member Connector</h2>
-      <div class="hint">Needs and helpers from the app. Private: only the team sees names, amounts and stories. The public board shows counts by type only. Pay the provider directly when you can. Approve, Assign and Need met email the member by themselves; daily updates are automatic.</div>
+      <div class="hint">Needs and helpers from the app. Private: only the team sees names, amounts and stories. The public board shows a screen name, age, town, type and amount only if the member said yes. Check identity, location and the bill before you approve; do not save pictures of anyone's ID. If a request is yours or a relative's, have someone else on the team check and approve it. Pay the provider directly when you can. Approve, Assign and Need met email the member by themselves; daily updates are automatic.</div>
       <div style="margin:6px 0"><button class="alt" onclick="mcLoad()">Refresh needs</button> <button class="alt" onclick="mcHelpers()">Show helpers</button></div>
       <div id="mcDone" role="status" style="font-weight:700;color:#3f6b2e"></div>
       <div id="mcList" class="hint">Loading…</div></div>
@@ -139,7 +139,7 @@
         var st = x['Status'] || 'New', hold = st === 'Awaiting sign-up';
         return '<div class="t"><b>' + esc(x['Type of need']) + ' &mdash; ' + esc(x['Name']) +
           (st === 'URGENT' ? '<span class="pill urg">URGENT</span>' : '<span class="pill new">' + esc(st) + '</span>') + (x['Signed in'] === 'yes' ? '<span class="pill ver">signed in</span>' : '') + '</b>' +
-          '<small>' + esc(x['Ref']) + ' &middot; ' + when(x['Submitted']) + ' &middot; ' + esc(x['Email'] || '') + ' ' + esc(x['Phone / WhatsApp'] || '') + ' &middot; ' + esc(x['Country'] || '') + ' ' + esc(x['City / State'] || '') + '</small>' +
+          '<small>' + esc(x['Ref']) + (x.screen ? ' &middot; screen name ' + esc(x.screen) + (x['Show on board'] === 'yes' ? ' (on board)' : ' (not on board)') : '') + ' &middot; ' + when(x['Submitted']) + ' &middot; ' + esc(x['Email'] || '') + ' ' + esc(x['Phone / WhatsApp'] || '') + ' &middot; ' + esc(x['Country'] || '') + ' ' + esc(x['City / State'] || '') + '</small>' +
           '<div style="white-space:pre-wrap;margin:6px 0">' + esc(x['What is needed']) + '</div>' +
           '<small>Amount: ' + esc(x['Currency']) + ' ' + esc(x['Amount']) + (x['Amount in US$ (their estimate)'] ? ' (about US$' + esc(x['Amount in US$ (their estimate)']) + ')' : '') + ' &middot; Due: ' + esc(String(x['Due by']).slice(0, 10)) +
           ' &middot; Grows: ' + esc(x['Grows if unpaid?']) + ' ' + esc(x['How it grows']) + '<br>Household: ' + esc(x['People in household']) + ' &middot; Income: ' + esc(x['Monthly income']) + ' &middot; Work: ' + esc(x['Work / job']) +
@@ -150,6 +150,9 @@
           '<input id="mcH' + i + '" list="mcL' + i + '" style="margin-top:6px" placeholder="Who is helping? Pick a match or type a name"' + (hold ? ' hidden' : '') + '><datalist id="mcL' + i + '">' + (x.matches || []).map(function (h) { return '<option value="' + esc(h.name + (h.email ? ' <' + h.email + '>' : '')) + '">' + esc(h.ways) + '</option>'; }).join('') + '</datalist>' +
           (hold ? '' : '<div class="hint">' + (x.matches || []).length + ' helper(s) offered this kind of help</div>') +
           '<input id="mcP' + i + '" style="margin-top:6px" placeholder="Message to the member (optional, goes in their email)"' + (hold ? ' hidden' : '') + '>' +
+          (hold ? '' : '<div style="margin:8px 0;padding:10px;border:1px solid var(--border);border-radius:10px"><b>Check before help is given</b>' +
+            [['Identity checked', 'I saw their ID (for example on a video call) and it matches'], ['Location checked', 'I confirmed where they live'], ['Need checked (bill)', 'I confirmed the bill with the provider or saw proof'], ['Money went to the need', 'Paid to the provider, or I saw the receipt']].map(function (c, k) {
+              return '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:6px"><input type="checkbox" style="width:20px;height:20px;flex:none" id="mcC' + i + '_' + k + '"' + (x[c[0]] ? ' checked' : '') + '><span>' + c[1] + (x[c[0]] ? ' <small>(' + esc(x[c[0]]) + ')</small>' : '') + '</span></label>'; }).join('') + '</div>') +
           mcSteps(i, esc(x['Ref']), st) +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><select id="mcS' + i + '" style="padding:8px;border-radius:10px;border:1px solid var(--border)">' + (hold ? [st].concat(MC_ST) : MC_ST).map(function (s) { return '<option' + (s === st ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
           '<input id="mcA' + i + '" placeholder="Amount met" style="width:120px"><input id="mcN' + i + '" placeholder="Note (what was done, who paid)" style="flex:1;min-width:160px">' +
@@ -160,7 +163,8 @@
   function mcSave(i, ref) {
     google.script.run.withSuccessHandler(function (r) { if (r && r.success) { mcLoad(); var t = (r.emailed ? 'Saved. The member was emailed.' : 'Saved.') + (r.helperTold ? ' The helper was emailed (type of need and reference only).' : ''); document.getElementById('mcDone').textContent = t; } else alert((r && r.message) || 'Could not save.'); })
       .withFailureHandler(function (e) { alert(e.message); })
-      .teamNeedUpdate(PIN, ref, document.getElementById('mcS' + i).value, document.getElementById('mcA' + i).value, document.getElementById('mcN' + i).value, document.getElementById('mcH' + i).value, document.getElementById('mcP' + i).value);
+      .teamNeedUpdate(PIN, ref, document.getElementById('mcS' + i).value, document.getElementById('mcA' + i).value, document.getElementById('mcN' + i).value, document.getElementById('mcH' + i).value, document.getElementById('mcP' + i).value,
+        document.getElementById('mcC' + i + '_0') ? ['id', 'place', 'need', 'spent'].reduce(function (o, k, n) { o[k] = document.getElementById('mcC' + i + '_' + n).checked; return o; }, {}) : {});
   }
   function mcHelpers() {
     var box = document.getElementById('mcList'); box.textContent = 'Loading…';
