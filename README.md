@@ -61,3 +61,8 @@ Additive add-on (Dec 25 2026): `app/needs.js` + `server/CovenantNeeds.gs` — Me
 - Board lines (only if the member ticks "Show my need"): random screen name, age from account date of birth, town/country, type, amount in the need's currency and the viewer's currency.
 - Approve, Assign, Partly met and Met are blocked until identity, location and the bill are checked on the Team Desk; Met also needs "Money went to the need". ID pictures are never stored.
 - Older needs stay counts-only. sw v49.
+
+## Member Connector v4 (Dec 25 2026): people from any country
+- Form: 20 languages (English, Swahili, French, Spanish written in app/needs.js; the rest translated by the server and kept on the phone), one question at a time or the whole form, voice message up to 1 minute, currency filled in from the country.
+- Team Desk: English translation under the person's own words, voice message link, and Fill out for someone (they get a link to join).
+- Status emails go out in the person's language with English below.

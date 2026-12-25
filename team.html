@@ -53,7 +53,20 @@
       <button class="alt" onclick="refresh()">Refresh</button></div>
     <div class="card" id="mcCard" style="margin-top:14px"><h2>Member Connector</h2>
       <div class="hint">Needs and helpers from the app. Private: only the team sees names, amounts and stories. The public board shows a screen name, age, town, type and amount only if the member said yes. Check identity, location and the bill before you approve; do not save pictures of anyone's ID. If a request is yours or a relative's, have someone else on the team check and approve it. Pay the provider directly when you can. Approve, Assign and Need met email the member by themselves; daily updates are automatic.</div>
-      <div style="margin:6px 0"><button class="alt" onclick="mcLoad()">Refresh needs</button> <button class="alt" onclick="mcHelpers()">Show helpers</button></div>
+      <div style="margin:6px 0"><button class="alt" onclick="mcLoad()">Refresh needs</button> <button class="alt" onclick="mcHelpers()">Show helpers</button> <button onclick="var a=document.getElementById('mcAdd');a.style.display=a.style.display==='none'?'block':'none'">Fill out for someone</button></div>
+      <div id="mcAdd" style="display:none;border:1px solid var(--border);border-radius:10px;padding:10px;margin:8px 0">
+        <b>Fill out a request for someone</b>
+        <div class="hint">For someone who finds the form hard. They get an email with a link to join. The request goes to New by itself after they confirm their email.</div>
+        <input id="maName" placeholder="Their name" style="margin-top:6px"><input id="maEmail" type="email" placeholder="Their own email" style="margin-top:6px"><input id="maPhone" placeholder="Phone / WhatsApp" style="margin-top:6px">
+        <input id="maCountry" placeholder="Country" style="margin-top:6px"><input id="maCity" placeholder="Town / county" style="margin-top:6px">
+        <label style="display:block;margin-top:6px">Language for their emails <select id="maLang" style="padding:8px;border-radius:10px;border:1px solid var(--border)"><option value="en">English</option><option value="sw">Kiswahili</option><option value="fr">Français</option><option value="es">Español</option><option value="pt">Português</option><option value="ht">Kreyòl ayisyen</option><option value="ar">العربية</option><option value="am">አማርኛ</option><option value="so">Soomaali</option><option value="rw">Ikinyarwanda</option><option value="yo">Yorùbá</option><option value="ig">Igbo</option><option value="ha">Hausa</option><option value="zu">isiZulu</option><option value="sn">chiShona</option><option value="ny">Chichewa</option><option value="hi">हिन्दी</option><option value="ur">اردو</option><option value="tl">Filipino</option><option value="zh-CN">中文</option></select></label>
+        <label style="display:block;margin-top:6px">Type of need <select id="maType" style="padding:8px;border-radius:10px;border:1px solid var(--border)"><option>Medical</option><option>Rent / housing</option><option>Food</option><option>Utilities</option><option>School fees</option><option>Transport</option><option>Loan / debt</option><option>Funeral</option><option>Work / income</option><option>Other</option></select></label>
+        <textarea id="maWhat" placeholder="What they need, in their words (any language)" style="margin-top:6px"></textarea>
+        <input id="maCur" placeholder="Currency, like KES" style="margin-top:6px"><input id="maAmt" type="number" placeholder="Amount" style="margin-top:6px"><label style="display:block;margin-top:6px">Due date <input id="maDue" type="date"></label>
+        <input id="maPayee" placeholder="Who must be paid" style="margin-top:6px"><input id="maSkills" placeholder="Work they can do" style="margin-top:6px"><input id="maPrayer" placeholder="Prayer request" style="margin-top:6px">
+        <label style="display:flex;gap:8px;margin-top:8px"><input type="checkbox" id="maAsked" style="width:20px;height:20px;flex:none"><span>They asked me to fill this out for them</span></label>
+        <button id="maGo" onclick="mcAddSend()">Save and email them the link</button><div id="maOut" role="status" style="font-weight:700;overflow-wrap:anywhere"></div>
+      </div>
       <div id="mcDone" role="status" style="font-weight:700;color:#3f6b2e"></div>
       <div id="mcList" class="hint">Loading…</div></div>
   </div>
@@ -141,6 +154,9 @@
           (st === 'URGENT' ? '<span class="pill urg">URGENT</span>' : '<span class="pill new">' + esc(st) + '</span>') + (x['Signed in'] === 'yes' ? '<span class="pill ver">signed in</span>' : '') + '</b>' +
           '<small>' + esc(x['Ref']) + (x.screen ? ' &middot; screen name ' + esc(x.screen) + (x['Show on board'] === 'yes' ? ' (on board)' : ' (not on board)') : '') + ' &middot; ' + when(x['Submitted']) + ' &middot; ' + esc(x['Email'] || '') + ' ' + esc(x['Phone / WhatsApp'] || '') + ' &middot; ' + esc(x['Country'] || '') + ' ' + esc(x['City / State'] || '') + '</small>' +
           '<div style="white-space:pre-wrap;margin:6px 0">' + esc(x['What is needed']) + '</div>' +
+          (x['In English (automatic)'] ? '<div style="white-space:pre-wrap;margin:6px 0;padding:8px;background:var(--field);border-radius:10px"><b>In English</b> (translated by a computer, may have mistakes)\n' + esc(x['In English (automatic)']) + '</div>' : '') +
+          (x['Voice message'] ? '<div style="margin:6px 0"><a href="' + esc(x['Voice message']) + '" target="_blank" rel="noopener"><b>Listen to their voice message</b></a> <small>(please listen soon; nothing has checked it for danger)</small></div>' : '') +
+          (x['Language'] && x['Language'] !== 'en' ? '<small>Their language: ' + esc(x['Language']) + '. What you write to them is translated for you.</small><br>' : '') + (x['Filled out by'] ? '<small>Filled out for them by ' + esc(x['Filled out by']) + '</small><br>' : '') +
           '<small>Amount: ' + esc(x['Currency']) + ' ' + esc(x['Amount']) + (x['Amount in US$ (their estimate)'] ? ' (about US$' + esc(x['Amount in US$ (their estimate)']) + ')' : '') + ' &middot; Due: ' + esc(String(x['Due by']).slice(0, 10)) +
           ' &middot; Grows: ' + esc(x['Grows if unpaid?']) + ' ' + esc(x['How it grows']) + '<br>Household: ' + esc(x['People in household']) + ' &middot; Income: ' + esc(x['Monthly income']) + ' &middot; Work: ' + esc(x['Work / job']) +
           '<br>Already asked: ' + esc(x['Already asked (family, church, programs)']) + '<br>Skills: ' + esc(x['Skills / work they can do']) + ' &middot; Pay to: ' + esc(x['Who to pay (provider)']) +
@@ -165,6 +181,15 @@
       .withFailureHandler(function (e) { alert(e.message); })
       .teamNeedUpdate(PIN, ref, document.getElementById('mcS' + i).value, document.getElementById('mcA' + i).value, document.getElementById('mcN' + i).value, document.getElementById('mcH' + i).value, document.getElementById('mcP' + i).value,
         document.getElementById('mcC' + i + '_0') ? ['id', 'place', 'need', 'spent'].reduce(function (o, k, n) { o[k] = document.getElementById('mcC' + i + '_' + n).checked; return o; }, {}) : {});
+  }
+  function mcAddSend() {
+    var g = function (id) { return document.getElementById('ma' + id).value.trim(); }, out = document.getElementById('maOut'), b = document.getElementById('maGo'); b.disabled = true; out.textContent = 'Saving…';
+    google.script.run.withSuccessHandler(function (r) {
+      b.disabled = false; if (!r || !r.success) { out.textContent = (r && r.message) || 'Could not save.'; return; }
+      out.textContent = 'Saved as ' + r.ref + '. ' + (r.urgent ? 'It may be a crisis: please reach out to them yourself now.' : r.member ? 'They are already a member, so it is in New.' : (r.emailed ? 'We emailed them the link. You can also send it in Messenger: ' : 'The email did not go out. Send them this link: ') + r.link);
+      ['Name', 'Email', 'Phone', 'Country', 'City', 'What', 'Cur', 'Amt', 'Due', 'Payee', 'Skills', 'Prayer'].forEach(function (k) { document.getElementById('ma' + k).value = ''; }); document.getElementById('maAsked').checked = false; mcLoad();
+    }).withFailureHandler(function (e) { b.disabled = false; out.textContent = e.message; })
+      .teamNeedAdd(PIN, { name: g('Name'), email: g('Email'), phone: g('Phone'), country: g('Country'), city: g('City'), lang: g('Lang'), type: g('Type'), what: g('What'), currency: g('Cur'), amount: g('Amt'), due: g('Due'), payee: g('Payee'), skills: g('Skills'), prayer: g('Prayer'), asked: document.getElementById('maAsked').checked }, TN);
   }
   function mcHelpers() {
     var box = document.getElementById('mcList'); box.textContent = 'Loading…';
