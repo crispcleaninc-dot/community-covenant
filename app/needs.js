@@ -11,7 +11,8 @@
  *  - Ticker          : a one-line scrolling board on the home screen ("Needs placed 12 · Needs met 5 · Medical · Rent ...").
  * Biblical frame shown in the sheet: Acts 4:35, Acts 6:3, 1 Tim 5:4,8, 2 Thess 3:10, 2 Cor 8:21, Psalm 121:1-2.
  * v2 (Dec 25 2026): fill out the need first; at Send the person joins (free) or signs in. Status emails follow automatically.
- * Server: server/CovenantNeeds.gs (needSubmit, helperSubmit, needsBoard, myNeeds). Opens from the home screen and #connector link. */
+ * v4 (Dec 25 2026): 20 languages, one question at a time, voice message, and help from the team to fill it out.
+ * Server: server/CovenantNeeds.gs (needWords, needInvite, needSubmit, helperSubmit, needsBoard, myNeeds). Opens from the home screen and #connector link. */
 (function () {
   'use strict';
   var TYPES = ['Medical', 'Rent / housing', 'Food', 'Utilities', 'School fees', 'Transport', 'Loan / debt', 'Funeral', 'Work / income', 'Other'];
@@ -26,6 +27,147 @@
       r[fn].apply(r, args);
     } catch (e) { (fail || ok)({ success: false, message: 'Could not send from here.' }); }
   }
+
+  /* ---------- languages (v4, Dec 25 2026) ----------
+   * L('English text') gives the same text in the person's language. Swahili, French and Spanish are written here
+   * ([sw, fr, es]); other languages are translated by the server (needWords) and kept on the phone. Missing = English. */
+  var LANGS = [['en', 'English'], ['sw', 'Kiswahili'], ['fr', 'Fran\u00E7ais'], ['es', 'Espa\u00F1ol'], ['pt', 'Portugu\u00EAs'], ['ht', 'Krey\u00F2l ayisyen'], ['ar', '\u0627\u0644\u0639\u0631\u0628\u064A\u0629'], ['am', '\u12A0\u121B\u122D\u129B'], ['so', 'Soomaali'], ['rw', 'Ikinyarwanda'], ['yo', 'Yor\u00F9b\u00E1'], ['ig', 'Igbo'], ['ha', 'Hausa'], ['zu', 'isiZulu'], ['sn', 'chiShona'], ['ny', 'Chichewa'], ['hi', '\u0939\u093F\u0928\u094D\u0926\u0940'], ['ur', '\u0627\u0631\u062F\u0648'], ['tl', 'Filipino'], ['zh-CN', '\u4E2D\u6587']];
+  var SPEAK = { en: '', sw: 'sw-KE', fr: 'fr-FR', es: 'es-ES', pt: 'pt-BR', ar: 'ar-EG', am: 'am-ET', zu: 'zu-ZA', hi: 'hi-IN', ur: 'ur-PK', tl: 'fil-PH', 'zh-CN': 'zh-CN' };
+  var W = {
+    'Back': ['Rudi', 'Retour', 'Atr\u00E1s'],
+    'Next': ['Endelea', 'Suivant', 'Siguiente'],
+    'Skip': ['Ruka', 'Passer', 'Omitir'],
+    'I have a need': ['Nina hitaji', 'J\u2019ai un besoin', 'Tengo una necesidad'],
+    'I want to help': ['Nataka kusaidia', 'Je veux aider', 'Quiero ayudar'],
+    'Needs board': ['Ubao wa mahitaji', 'Tableau des besoins', 'Tablero de necesidades'],
+    'Choose your language': ['Chagua lugha yako', 'Choisissez votre langue', 'Elija su idioma'],
+    'Other languages': ['Lugha nyingine', 'Autres langues', 'Otros idiomas'],
+    'How do you want to do this?': ['Ungependa kujaza vipi?', 'Comment voulez-vous faire ?', '\u00BFC\u00F3mo quiere hacerlo?'],
+    'One question at a time (easiest)': ['Swali moja kwa wakati (rahisi zaidi)', 'Une question \u00E0 la fois (le plus facile)', 'Una pregunta a la vez (lo m\u00E1s f\u00E1cil)'],
+    'See the whole form': ['Ona fomu yote', 'Voir tout le formulaire', 'Ver todo el formulario'],
+    'I need someone to help me fill it out': ['Nahitaji mtu wa kunisaidia kujaza', 'J\u2019ai besoin d\u2019aide pour le remplir', 'Necesito que alguien me ayude a llenarlo'],
+    'You can hand this phone to someone you trust, or a person on our team can fill it out for you. Send us these five things in a message:': ['Unaweza kumpa mtu unayemwamini simu hii, au mtu wa timu yetu akujazie. Tutumie mambo haya matano kwa ujumbe:', 'Vous pouvez donner ce t\u00E9l\u00E9phone \u00E0 une personne de confiance, ou quelqu\u2019un de notre \u00E9quipe peut le remplir pour vous. Envoyez-nous ces cinq choses dans un message :', 'Puede darle este tel\u00E9fono a alguien de confianza, o una persona de nuestro equipo puede llenarlo por usted. Env\u00EDenos estas cinco cosas en un mensaje:'],
+    'Your name and email': ['Jina lako na barua pepe', 'Votre nom et votre e-mail', 'Su nombre y correo electr\u00F3nico'],
+    'Your country and town': ['Nchi na mji wako', 'Votre pays et votre ville', 'Su pa\u00EDs y ciudad'],
+    'What you need': ['Unachohitaji', 'Ce dont vous avez besoin', 'Lo que necesita'],
+    'How much money, and by what date': ['Kiasi cha pesa, na mwisho ni tarehe gani', 'Combien d\u2019argent, et pour quelle date', 'Cu\u00E1nto dinero y para qu\u00E9 fecha'],
+    'Who must be paid': ['Nani anapaswa kulipwa', 'Qui doit \u00EAtre pay\u00E9', 'A qui\u00E9n hay que pagar'],
+    'Message our team': ['Tuma ujumbe kwa timu yetu', '\u00C9crire \u00E0 notre \u00E9quipe', 'Escribir a nuestro equipo'],
+    'Your answers stay on this phone while you type. You can stop and come back.': ['Majibu yako yanabaki kwenye simu hii unapoandika. Unaweza kuacha na kurudi baadaye.', 'Vos r\u00E9ponses restent sur ce t\u00E9l\u00E9phone pendant que vous \u00E9crivez. Vous pouvez arr\u00EAter et revenir.', 'Sus respuestas quedan en este tel\u00E9fono mientras escribe. Puede parar y volver.'],
+    'You can write in your own language. We translate it for our team.': ['Unaweza kuandika kwa lugha yako. Tutaitafsiri kwa ajili ya timu yetu.', 'Vous pouvez \u00E9crire dans votre langue. Nous traduisons pour notre \u00E9quipe.', 'Puede escribir en su idioma. Lo traducimos para nuestro equipo.'],
+    'This language was translated by a computer. Some words may be wrong.': ['Lugha hii ilitafsiriwa na kompyuta. Baadhi ya maneno yanaweza kuwa na makosa.', 'Cette langue a \u00E9t\u00E9 traduite par un ordinateur. Certains mots peuvent \u00EAtre faux.', 'Este idioma fue traducido por una computadora. Algunas palabras pueden estar mal.'],
+    'Listen': ['Sikiliza', '\u00C9couter', 'Escuchar'],
+    'Where do you live?': ['Unaishi wapi?', 'O\u00F9 habitez-vous ?', '\u00BFD\u00F3nde vive?'],
+    'What do you need help with?': ['Unahitaji msaada wa nini?', 'Pour quoi avez-vous besoin d\u2019aide ?', '\u00BFCon qu\u00E9 necesita ayuda?'],
+    'Tell us what happened': ['Tueleze kilichotokea', 'Dites-nous ce qui se passe', 'Cu\u00E9ntenos qu\u00E9 pas\u00F3'],
+    'Write a few words, or record your voice. Use any language.': ['Andika maneno machache, au rekodi sauti yako. Tumia lugha yoyote.', '\u00C9crivez quelques mots, ou enregistrez votre voix. Utilisez n\u2019importe quelle langue.', 'Escriba unas palabras o grabe su voz. Use cualquier idioma.'],
+    'How much money is needed?': ['Ni pesa ngapi zinahitajika?', 'Combien d\u2019argent faut-il ?', '\u00BFCu\u00E1nto dinero se necesita?'],
+    'When must it be paid?': ['Inapaswa kulipwa lini?', 'Quand faut-il payer ?', '\u00BFCu\u00E1ndo hay que pagarlo?'],
+    'Who must be paid?': ['Nani anapaswa kulipwa?', 'Qui doit \u00EAtre pay\u00E9 ?', '\u00BFA qui\u00E9n hay que pagar?'],
+    'Who are you?': ['Wewe ni nani?', 'Qui \u00EAtes-vous ?', '\u00BFQui\u00E9n es usted?'],
+    'Work and prayer': ['Kazi na maombi', 'Travail et pri\u00E8re', 'Trabajo y oraci\u00F3n'],
+    'You can skip this. It helps us look for work for you and pray with you.': ['Unaweza kuruka hii. Inatusaidia kukutafutia kazi na kuomba pamoja nawe.', 'Vous pouvez passer. Cela nous aide \u00E0 vous chercher du travail et \u00E0 prier avec vous.', 'Puede omitir esto. Nos ayuda a buscarle trabajo y a orar con usted.'],
+    'Check and send': ['Angalia na utume', 'V\u00E9rifier et envoyer', 'Revisar y enviar'],
+    'Record my voice': ['Rekodi sauti yangu', 'Enregistrer ma voix', 'Grabar mi voz'],
+    'Stop recording': ['Acha kurekodi', 'Arr\u00EAter', 'Parar'],
+    'Delete recording': ['Futa rekodi', 'Supprimer l\u2019enregistrement', 'Borrar grabaci\u00F3n'],
+    'Recording. Speak now, up to 1 minute.': ['Inarekodi. Ongea sasa, hadi dakika 1.', 'Enregistrement. Parlez maintenant, 1 minute au maximum.', 'Grabando. Hable ahora, hasta 1 minuto.'],
+    'Recording saved. Listen to it here.': ['Rekodi imehifadhiwa. Isikilize hapa.', 'Enregistrement gard\u00E9. \u00C9coutez-le ici.', 'Grabaci\u00F3n guardada. Esc\u00FAchela aqu\u00ED.'],
+    'The microphone did not open here. Choose a voice recording from your phone, or write.': ['Maikrofoni haikufunguka hapa. Chagua rekodi ya sauti kwenye simu yako, au andika.', 'Le micro ne s\u2019est pas ouvert ici. Choisissez un enregistrement sur votre t\u00E9l\u00E9phone, ou \u00E9crivez.', 'El micr\u00F3fono no se abri\u00F3 aqu\u00ED. Elija una grabaci\u00F3n de su tel\u00E9fono o escriba.'],
+    'That recording is too long. Please keep it under 1 minute.': ['Rekodi hiyo ni ndefu sana. Tafadhali iwe chini ya dakika 1.', 'Cet enregistrement est trop long. Moins de 1 minute, s\u2019il vous pla\u00EEt.', 'Esa grabaci\u00F3n es muy larga. Menos de 1 minuto, por favor.'],
+    'Voice message added': ['Ujumbe wa sauti umeongezwa', 'Message vocal ajout\u00E9', 'Mensaje de voz agregado'],
+    'Medical': ['Matibabu', 'Sant\u00E9', 'M\u00E9dico'], 'Rent / housing': ['Kodi / nyumba', 'Loyer / logement', 'Alquiler / vivienda'], 'Food': ['Chakula', 'Nourriture', 'Comida'], 'Utilities': ['Umeme / maji', 'Eau / \u00E9lectricit\u00E9', 'Luz / agua'], 'School fees': ['Karo ya shule', 'Frais scolaires', 'Escuela'], 'Transport': ['Usafiri', 'Transport', 'Transporte'], 'Loan / debt': ['Mkopo / deni', 'Pr\u00EAt / dette', 'Pr\u00E9stamo / deuda'], 'Funeral': ['Mazishi', 'Fun\u00E9railles', 'Funeral'], 'Work / income': ['Kazi / kipato', 'Travail / revenu', 'Trabajo / ingresos'], 'Other': ['Nyingine', 'Autre', 'Otro'],
+    'Yes': ['Ndiyo', 'Oui', 'S\u00ED'], 'No': ['Hapana', 'Non', 'No'], 'Not sure': ['Sina uhakika', 'Pas s\u00FBr', 'No s\u00E9'],
+    'Your name': ['Jina lako', 'Votre nom', 'Su nombre'], 'Email': ['Barua pepe', 'E-mail', 'Correo electr\u00F3nico'], 'Phone / WhatsApp': ['Simu / WhatsApp', 'T\u00E9l\u00E9phone / WhatsApp', 'Tel\u00E9fono / WhatsApp'], 'Country': ['Nchi', 'Pays', 'Pa\u00EDs'], 'City / State / County': ['Mji / Kaunti', 'Ville / r\u00E9gion', 'Ciudad / regi\u00F3n'],
+    'We send news about your request to this email.': ['Tunatuma habari za ombi lako kwenye barua pepe hii.', 'Nous envoyons les nouvelles de votre demande \u00E0 cet e-mail.', 'Enviamos noticias de su solicitud a este correo.'],
+    'Tell us exactly what is needed so we can pray, look for help where you live, and, when we can, pay the bill straight to the provider. Only the Community Covenant team sees these answers. The public board never shows your name, contact details or story.': ['Tueleze hasa kinachohitajika ili tuombe, tutafute msaada unapoishi, na tukiweza, tulipe bili moja kwa moja kwa mtoa huduma. Ni timu ya Community Covenant tu inayoona majibu haya. Ubao wa umma hauonyeshi kamwe jina lako, mawasiliano yako au habari zako.', 'Dites-nous exactement ce qu\u2019il faut afin que nous puissions prier, chercher de l\u2019aide pr\u00E8s de chez vous et, si possible, payer la facture directement au fournisseur. Seule l\u2019\u00E9quipe de Community Covenant voit ces r\u00E9ponses. Le tableau public ne montre jamais votre nom, vos coordonn\u00E9es ni votre histoire.', 'D\u00EDganos exactamente qu\u00E9 se necesita para que podamos orar, buscar ayuda donde vive y, si podemos, pagar la cuenta directamente al proveedor. Solo el equipo de Community Covenant ve estas respuestas. El tablero p\u00FAblico nunca muestra su nombre, sus datos ni su historia.'],
+    'Before you can receive help, the team must check who you are, where you live, and the bill or other proof of the need. When help comes, we pay the provider directly when possible, or ask for the receipt. Please do not upload a picture of your ID here.': ['Kabla ya kupokea msaada, timu lazima ihakikishe wewe ni nani, unaishi wapi, na bili au uthibitisho mwingine wa hitaji. Msaada ukipatikana, tunamlipa mtoa huduma moja kwa moja inapowezekana, au tunaomba risiti. Tafadhali usiweke picha ya kitambulisho chako hapa.', 'Avant de recevoir de l\u2019aide, l\u2019\u00E9quipe doit v\u00E9rifier qui vous \u00EAtes, o\u00F9 vous habitez, et la facture ou une autre preuve du besoin. Quand l\u2019aide arrive, nous payons le fournisseur directement si possible, ou nous demandons le re\u00E7u. N\u2019envoyez pas de photo de votre pi\u00E8ce d\u2019identit\u00E9 ici.', 'Antes de recibir ayuda, el equipo debe comprobar qui\u00E9n es usted, d\u00F3nde vive y la factura u otra prueba de la necesidad. Cuando llega la ayuda, pagamos directamente al proveedor si es posible, o pedimos el recibo. No suba aqu\u00ED una foto de su identificaci\u00F3n.'],
+    'Fill this out first. When you press Send, you will join Community Covenant (free) or sign in, so we can email you a status update every day.': ['Jaza hii kwanza. Ukibonyeza Tuma, utajiunga na Community Covenant (bure) au utaingia, ili tukutumie habari za ombi lako kila siku kwa barua pepe.', 'Remplissez ceci d\u2019abord. Quand vous appuyez sur Envoyer, vous rejoignez Community Covenant (gratuit) ou vous vous connectez, pour recevoir chaque jour des nouvelles par e-mail.', 'Llene esto primero. Al tocar Enviar, se unir\u00E1 a Community Covenant (gratis) o iniciar\u00E1 sesi\u00F3n, para que le enviemos noticias cada d\u00EDa por correo.'],
+    'What kind of need?': ['Ni hitaji la aina gani?', 'Quel genre de besoin ?', '\u00BFQu\u00E9 tipo de necesidad?'],
+    'What exactly is needed?': ['Ni nini hasa kinahitajika?', 'De quoi avez-vous besoin exactement ?', '\u00BFQu\u00E9 se necesita exactamente?'],
+    'Example: my mum needs treatment at the county hospital': ['Mfano: mama yangu anahitaji matibabu katika hospitali ya kaunti', 'Exemple : ma m\u00E8re a besoin de soins \u00E0 l\u2019h\u00F4pital', 'Ejemplo: mi mam\u00E1 necesita tratamiento en el hospital'],
+    'Currency': ['Sarafu', 'Monnaie', 'Moneda'], 'Exact amount': ['Kiasi kamili', 'Montant exact', 'Cantidad exacta'],
+    'About how much in US dollars? (if you know)': ['Kama dola ngapi za Marekani? (ukijua)', 'Environ combien en dollars am\u00E9ricains ? (si vous savez)', '\u00BFCu\u00E1nto m\u00E1s o menos en d\u00F3lares? (si lo sabe)'],
+    'When is it due?': ['Mwisho wa kulipa ni lini?', 'Pour quelle date ?', '\u00BFPara qu\u00E9 fecha?'],
+    'Will it grow if it isn\u2019t paid? (late fees, interest, daily hospital charges)': ['Je, itaongezeka isipolipwa? (faini, riba, gharama za hospitali za kila siku)', 'Le montant va-t-il augmenter s\u2019il n\u2019est pas pay\u00E9 ? (frais de retard, int\u00E9r\u00EAts, frais d\u2019h\u00F4pital par jour)', '\u00BFAumentar\u00E1 si no se paga? (recargos, intereses, cargos diarios del hospital)'],
+    'If yes, how much and how often?': ['Kama ndiyo, kiasi gani na mara ngapi?', 'Si oui, combien et \u00E0 quelle fr\u00E9quence ?', 'Si es as\u00ED, \u00BFcu\u00E1nto y cada cu\u00E1nto?'],
+    'People in your household': ['Watu nyumbani kwako', 'Personnes dans votre foyer', 'Personas en su hogar'],
+    'Monthly income (any)': ['Kipato cha mwezi (chochote)', 'Revenu par mois', 'Ingreso al mes'], '0 is okay': ['0 ni sawa', '0 est accept\u00E9', '0 est\u00E1 bien'],
+    'Do you work? What do you do?': ['Je, unafanya kazi? Kazi gani?', 'Travaillez-vous ? Que faites-vous ?', '\u00BFTrabaja? \u00BFEn qu\u00E9?'],
+    'Who have you already asked? (family, church, chama, government or health programs)': ['Umeshaomba nani? (familia, kanisa, chama, serikali au mipango ya afya)', '\u00C0 qui avez-vous d\u00E9j\u00E0 demand\u00E9 ? (famille, \u00E9glise, tontine, \u00C9tat ou programmes de sant\u00E9)', '\u00BFA qui\u00E9n ya le pidi\u00F3? (familia, iglesia, gobierno o programas de salud)'],
+    'What work can you do? (so we can look for income for you)': ['Unaweza kufanya kazi gani? (ili tukutafutie kipato)', 'Quel travail pouvez-vous faire ? (pour vous chercher un revenu)', '\u00BFQu\u00E9 trabajo puede hacer? (para buscarle ingresos)'],
+    'Example: cooking, hair, driving, teaching': ['Mfano: kupika, kusuka nywele, kuendesha gari, kufundisha', 'Exemple : cuisine, coiffure, conduite, enseignement', 'Ejemplo: cocinar, peinar, conducir, ense\u00F1ar'],
+    'Who would be paid? (hospital, landlord, school, lender)': ['Nani atalipwa? (hospitali, mwenye nyumba, shule, mkopeshaji)', 'Qui serait pay\u00E9 ? (h\u00F4pital, propri\u00E9taire, \u00E9cole, pr\u00EAteur)', '\u00BFA qui\u00E9n se pagar\u00EDa? (hospital, due\u00F1o de la casa, escuela, prestamista)'],
+    'Photo of the bill, invoice or notice': ['Picha ya bili, ankara au notisi', 'Photo de la facture ou de l\u2019avis', 'Foto de la factura o del aviso'],
+    'What should we pray for?': ['Tuombe kwa ajili ya nini?', 'Pour quoi devons-nous prier ?', '\u00BFPor qu\u00E9 debemos orar?'],
+    'I understand: the team prays first, reviews every need, checks my identity, my location and proof of the need before any help is given, and pays the provider directly when possible. Help depends on what God provides through the members and is not promised. The team may also point me to help where I live.': ['Naelewa: timu huomba kwanza, hukagua kila hitaji, huhakikisha utambulisho wangu, mahali ninapoishi na uthibitisho wa hitaji kabla ya msaada wowote kutolewa, na humlipa mtoa huduma moja kwa moja inapowezekana. Msaada unategemea kile Mungu anachotoa kupitia wanachama, na hauahidiwi. Timu pia inaweza kunielekeza kwa msaada ulio karibu nami.', 'Je comprends : l\u2019\u00E9quipe prie d\u2019abord, examine chaque besoin, v\u00E9rifie mon identit\u00E9, mon lieu de vie et la preuve du besoin avant toute aide, et paie le fournisseur directement si possible. L\u2019aide d\u00E9pend de ce que Dieu donne par les membres et n\u2019est pas promise. L\u2019\u00E9quipe peut aussi m\u2019orienter vers une aide pr\u00E8s de chez moi.', 'Entiendo: el equipo ora primero, revisa cada necesidad, comprueba mi identidad, d\u00F3nde vivo y la prueba de la necesidad antes de dar ayuda, y paga directamente al proveedor si es posible. La ayuda depende de lo que Dios provee por medio de los miembros y no est\u00E1 prometida. El equipo tambi\u00E9n puede indicarme ayuda donde vivo.'],
+    'Show my need on the public board.': ['Onyesha hitaji langu kwenye ubao wa umma.', 'Montrer mon besoin sur le tableau public.', 'Mostrar mi necesidad en el tablero p\u00FAblico.'],
+    'People will see a random screen name (like Lily-4821), my age, my town and country, the type of need and the amount. Never my name. If you leave this empty, only the count goes up.': ['Watu wataona jina la siri (kama Lily-4821), umri wangu, mji na nchi yangu, aina ya hitaji na kiasi. Kamwe si jina langu. Ukiacha wazi, idadi tu ndiyo itaongezeka.', 'Les gens verront un faux nom (comme Lily-4821), mon \u00E2ge, ma ville et mon pays, le type de besoin et le montant. Jamais mon nom. Si vous laissez vide, seul le nombre augmente.', 'La gente ver\u00E1 un nombre inventado (como Lily-4821), mi edad, mi ciudad y pa\u00EDs, el tipo de necesidad y la cantidad. Nunca mi nombre. Si lo deja vac\u00EDo, solo sube el n\u00FAmero.'],
+    'Send my need to the team': ['Tuma hitaji langu kwa timu', 'Envoyer mon besoin \u00E0 l\u2019\u00E9quipe', 'Enviar mi necesidad al equipo'],
+    'Sending\u2026': ['Inatuma\u2026', 'Envoi\u2026', 'Enviando\u2026'],
+    'Please choose one.': ['Tafadhali chagua moja.', 'Choisissez une r\u00E9ponse.', 'Elija una.'],
+    'Please add your name.': ['Tafadhali andika jina lako.', 'Ajoutez votre nom.', 'Escriba su nombre.'],
+    'Please add your email. Your status updates are sent there.': ['Tafadhali andika barua pepe yako. Habari za ombi lako zinatumwa huko.', 'Ajoutez votre e-mail. Les nouvelles y sont envoy\u00E9es.', 'Escriba su correo. All\u00ED se env\u00EDan las noticias.'],
+    'Please tell us what is needed.': ['Tafadhali tueleze kinachohitajika.', 'Dites-nous ce qu\u2019il faut.', 'D\u00EDganos qu\u00E9 se necesita.'],
+    'Please check the box to agree to how the Member Connector works.': ['Tafadhali weka alama kwenye kisanduku cha \u201CNaelewa\u201D.', 'Cochez la case \u00AB Je comprends \u00BB.', 'Marque la casilla \u201CEntiendo\u201D.'],
+    'One last step: check your email': ['Hatua ya mwisho: angalia barua pepe yako', 'Derni\u00E8re \u00E9tape : ouvrez votre e-mail', '\u00DAltimo paso: revise su correo'],
+    'We saved your need. Your reference is': ['Tumehifadhi hitaji lako. Namba yako ni', 'Votre besoin est enregistr\u00E9. Votre num\u00E9ro est', 'Guardamos su necesidad. Su n\u00FAmero es'],
+    'We sent an email to': ['Tumetuma barua pepe kwa', 'Nous avons envoy\u00E9 un e-mail \u00E0', 'Enviamos un correo a'],
+    'Open it and tap the button that says "Verify Email". Your need then goes to the team by itself. You do not have to fill this out again.': ['Ifungue na ubonyeze kitufe kilichoandikwa "Verify Email". Kisha hitaji lako litaenda kwa timu lenyewe. Huhitaji kujaza tena.', 'Ouvrez-le et touchez le bouton \u00AB Verify Email \u00BB. Votre besoin ira ensuite \u00E0 l\u2019\u00E9quipe tout seul. Vous n\u2019avez pas \u00E0 recommencer.', '\u00C1bralo y toque el bot\u00F3n que dice "Verify Email". Su necesidad llegar\u00E1 sola al equipo. No tiene que llenarlo otra vez.'],
+    'No email? Check spam, or tap here to send it again.': ['Huoni barua pepe? Angalia spam, au bonyeza hapa tuitume tena.', 'Pas d\u2019e-mail ? Regardez dans les spams, ou touchez ici pour le renvoyer.', '\u00BFNo lleg\u00F3? Revise el spam o toque aqu\u00ED para enviarlo otra vez.'],
+    'Received. Your reference is': ['Tumepokea. Namba yako ni', 'Bien re\u00E7u. Votre num\u00E9ro est', 'Recibido. Su n\u00FAmero es'],
+    'The team will review it and pray.': ['Timu itaikagua na kuomba.', 'L\u2019\u00E9quipe va l\u2019examiner et prier.', 'El equipo la revisar\u00E1 y orar\u00E1.'],
+    'We will email you every day with the status until it is met.': ['Tutakutumia barua pepe kila siku kuhusu hali yake hadi hitaji litimizwe.', 'Nous vous \u00E9crirons chaque jour jusqu\u2019\u00E0 ce que le besoin soit satisfait.', 'Le escribiremos cada d\u00EDa hasta que se cubra.'],
+    'You are not alone. If you are thinking about ending your life or are in danger, call or text 988 (US) or your local emergency number right now. A person from our team is being told.': ['Hauko peke yako. Kama unafikiria kukatisha maisha yako au uko hatarini, piga simu sasa hivi kwa namba ya dharura ya nchi yako, au 988 ukiwa Marekani. Mtu wa timu yetu anaarifiwa.', 'Vous n\u2019\u00EAtes pas seul(e). Si vous pensez \u00E0 mettre fin \u00E0 vos jours ou si vous \u00EAtes en danger, appelez tout de suite le num\u00E9ro d\u2019urgence de votre pays, ou le 988 aux \u00C9tats-Unis. Une personne de notre \u00E9quipe est pr\u00E9venue.', 'No est\u00E1 solo(a). Si piensa en quitarse la vida o est\u00E1 en peligro, llame ahora mismo al n\u00FAmero de emergencia de su pa\u00EDs, o al 988 en Estados Unidos. Estamos avisando a una persona del equipo.'],
+    'Could not send. Your answers are saved on this phone. Please try again.': ['Haikutumwa. Majibu yako yamehifadhiwa kwenye simu hii. Tafadhali jaribu tena.', 'L\u2019envoi a \u00E9chou\u00E9. Vos r\u00E9ponses sont gard\u00E9es sur ce t\u00E9l\u00E9phone. R\u00E9essayez.', 'No se pudo enviar. Sus respuestas est\u00E1n guardadas en este tel\u00E9fono. Intente otra vez.'],
+    'Join to send your need': ['Jiunge ili kutuma hitaji lako', 'Rejoignez-nous pour envoyer', '\u00DAnase para enviar su necesidad'],
+    'Sign in to send your need': ['Ingia ili kutuma hitaji lako', 'Connectez-vous pour envoyer', 'Inicie sesi\u00F3n para enviar'],
+    'Almost done. Join Community Covenant to send your need. It is free.': ['Karibu umalize. Jiunge na Community Covenant ili kutuma hitaji lako. Ni bure.', 'Presque fini. Rejoignez Community Covenant pour envoyer votre besoin. C\u2019est gratuit.', 'Casi termina. \u00DAnase a Community Covenant para enviar su necesidad. Es gratis.'],
+    'You already have an account with this email. Sign in to send your need.': ['Tayari una akaunti yenye barua pepe hii. Ingia ili kutuma hitaji lako.', 'Vous avez d\u00E9j\u00E0 un compte avec cet e-mail. Connectez-vous.', 'Ya tiene una cuenta con este correo. Inicie sesi\u00F3n.'],
+    'Please sign in again to send your need.': ['Tafadhali ingia tena ili kutuma hitaji lako.', 'Reconnectez-vous pour envoyer votre besoin.', 'Inicie sesi\u00F3n otra vez para enviar.'],
+    'Sign in with the email you joined with.': ['Ingia kwa barua pepe uliyojiunga nayo.', 'Connectez-vous avec l\u2019e-mail de votre inscription.', 'Inicie sesi\u00F3n con el correo con el que se uni\u00F3.'],
+    'change': ['badilisha', 'changer', 'cambiar'],
+    'Date of birth': ['Tarehe ya kuzaliwa', 'Date de naissance', 'Fecha de nacimiento'],
+    'Make a password (8 or more characters)': ['Tengeneza nenosiri (herufi 8 au zaidi)', 'Cr\u00E9ez un mot de passe (8 caract\u00E8res ou plus)', 'Cree una contrase\u00F1a (8 letras o n\u00FAmeros o m\u00E1s)'],
+    'Password': ['Nenosiri', 'Mot de passe', 'Contrase\u00F1a'], 'Show password': ['Onyesha nenosiri', 'Montrer le mot de passe', 'Mostrar contrase\u00F1a'], 'Hide password': ['Ficha nenosiri', 'Cacher le mot de passe', 'Ocultar contrase\u00F1a'],
+    'I have read and agree to the Privacy Notice and Terms of Service. I will get an email about my request each day while it is open, and I can stop the daily ones any time.': ['Nimesoma na ninakubali Ilani ya Faragha na Masharti ya Huduma. Nitapata barua pepe kuhusu ombi langu kila siku likiwa wazi, na ninaweza kusimamisha za kila siku wakati wowote.', 'J\u2019ai lu et j\u2019accepte l\u2019avis de confidentialit\u00E9 et les conditions. Je recevrai un e-mail chaque jour tant que ma demande est ouverte, et je peux arr\u00EAter ces e-mails quand je veux.', 'He le\u00EDdo y acepto el aviso de privacidad y los t\u00E9rminos. Recibir\u00E9 un correo cada d\u00EDa mientras mi solicitud est\u00E9 abierta, y puedo parar los diarios cuando quiera.'],
+    'Read the Privacy Notice & Terms': ['Soma Ilani ya Faragha na Masharti (Kiingereza)', 'Lire la confidentialit\u00E9 et les conditions (en anglais)', 'Leer la privacidad y los t\u00E9rminos (en ingl\u00E9s)'],
+    'Join and send my need': ['Jiunge na utume hitaji langu', 'M\u2019inscrire et envoyer', 'Unirme y enviar'], 'Sign in and send my need': ['Ingia na utume hitaji langu', 'Me connecter et envoyer', 'Iniciar sesi\u00F3n y enviar'],
+    'Already a member?': ['Tayari ni mwanachama?', 'D\u00E9j\u00E0 membre ?', '\u00BFYa es miembro?'], 'Sign in': ['Ingia', 'Se connecter', 'Iniciar sesi\u00F3n'], 'Forgot password?': ['Umesahau nenosiri?', 'Mot de passe oubli\u00E9 ?', '\u00BFOlvid\u00F3 su contrase\u00F1a?'],
+    'Please add your date of birth.': ['Tafadhali weka tarehe yako ya kuzaliwa.', 'Ajoutez votre date de naissance.', 'Escriba su fecha de nacimiento.'],
+    'Your password needs 8 or more characters.': ['Nenosiri lako linahitaji herufi 8 au zaidi.', 'Votre mot de passe doit avoir 8 caract\u00E8res ou plus.', 'Su contrase\u00F1a necesita 8 letras o n\u00FAmeros o m\u00E1s.'],
+    'Please check the box to agree.': ['Tafadhali weka alama kwenye kisanduku ili kukubali.', 'Cochez la case pour accepter.', 'Marque la casilla para aceptar.'],
+    'Creating your account. Please stay on this page\u2026': ['Tunatengeneza akaunti yako. Tafadhali usifunge ukurasa huu\u2026', 'Cr\u00E9ation de votre compte. Restez sur cette page\u2026', 'Creando su cuenta. No cierre esta p\u00E1gina\u2026'],
+    'Could not create your account. Please try again.': ['Akaunti haikutengenezwa. Tafadhali jaribu tena.', 'Le compte n\u2019a pas \u00E9t\u00E9 cr\u00E9\u00E9. R\u00E9essayez.', 'No se pudo crear la cuenta. Intente otra vez.'],
+    'Please type your password.': ['Tafadhali andika nenosiri lako.', '\u00C9crivez votre mot de passe.', 'Escriba su contrase\u00F1a.'], 'Signing you in\u2026': ['Unaingia\u2026', 'Connexion\u2026', 'Iniciando sesi\u00F3n\u2026'],
+    'Incorrect password. Try again or use Forgot Password.': ['Nenosiri si sahihi. Jaribu tena au bonyeza \u201CUmesahau nenosiri?\u201D', 'Mot de passe incorrect. R\u00E9essayez ou touchez \u00AB Mot de passe oubli\u00E9 ? \u00BB', 'Contrase\u00F1a incorrecta. Intente otra vez o toque \u201C\u00BFOlvid\u00F3 su contrase\u00F1a?\u201D'],
+    'My requests': ['Maombi yangu', 'Mes demandes', 'Mis solicitudes'], 'Request': ['Ombi', 'Demande', 'Solicitud'], 'Status': ['Hali', '\u00C9tat', 'Estado'], 'Still to check': ['Bado kuhakikishwa', 'Reste \u00E0 v\u00E9rifier', 'Falta comprobar'],
+    'identity': ['utambulisho', 'identit\u00E9', 'identidad'], 'location': ['mahali unapoishi', 'lieu de vie', 'd\u00F3nde vive'], 'bill or proof of the need': ['bili au uthibitisho wa hitaji', 'facture ou preuve du besoin', 'factura o prueba de la necesidad'],
+    'Received, in prayer and review': ['Limepokelewa, linaombewa na kukaguliwa', 'Re\u00E7u, en pri\u00E8re et en examen', 'Recibida, en oraci\u00F3n y revisi\u00F3n'], 'Being reviewed': ['Linakaguliwa', 'En cours d\u2019examen', 'En revisi\u00F3n'], 'Approved, searching for help': ['Limekubaliwa, tunatafuta msaada', 'Approuv\u00E9, nous cherchons de l\u2019aide', 'Aprobada, buscamos ayuda'], 'Assigned to someone who is helping': ['Limepewa mtu anayesaidia', 'Confi\u00E9 \u00E0 quelqu\u2019un qui aide', 'Asignada a alguien que ayuda'], 'Partly met, still searching': ['Limetimizwa kwa sehemu, bado tunatafuta', 'En partie satisfait, nous cherchons encore', 'Cubierta en parte, seguimos buscando'], 'Met': ['Limetimizwa', 'Satisfait', 'Cubierta'], 'Closed': ['Limefungwa', 'Ferm\u00E9', 'Cerrada'], 'With a person on our team': ['Liko na mtu wa timu yetu', 'Avec une personne de l\u2019\u00E9quipe', 'Con una persona del equipo'], 'Waiting for you to confirm your email': ['Tunasubiri uthibitishe barua pepe yako', 'En attente de la confirmation de votre e-mail', 'Esperando que confirme su correo'],
+    'Finish joining': ['Maliza kujiunga', 'Terminer l\u2019inscription', 'Terminar de unirse'],
+    'Someone on our team filled out your request for you. Join (free) to send it.': ['Mtu wa timu yetu amekujazia ombi lako. Jiunge (bure) ili litumwe.', 'Quelqu\u2019un de notre \u00E9quipe a rempli votre demande. Inscrivez-vous (gratuit) pour l\u2019envoyer.', 'Alguien de nuestro equipo llen\u00F3 su solicitud. \u00DAnase (gratis) para enviarla.'],
+    'This link is not valid anymore.': ['Kiungo hiki hakifanyi kazi tena.', 'Ce lien n\u2019est plus valable.', 'Este enlace ya no sirve.']
+  };
+  var lang = 'en', wx = {};
+  try { lang = localStorage.getItem('ccNeedLang') || ''; } catch (e) {}
+  function known(l) { return LANGS.some(function (x) { return x[0] === l; }); }
+  if (!known(lang)) { var nl = String(navigator.language || 'en'); lang = known(nl.slice(0, 2)) && /^(sw|fr|es)/.test(nl) ? nl.slice(0, 2) : 'en'; }
+  function wxLoad(l) { try { var k = JSON.parse(localStorage.getItem('ccNeedWords_' + l) || 'null'); return k && k.n === Object.keys(W).length ? k.w : null; } catch (e) { return null; } }
+  if (!/^(en|sw|fr|es)$/.test(lang)) { wx = wxLoad(lang) || {}; if (!Object.keys(wx).length) lang = 'en'; }
+  function L(s) { var i = { sw: 0, fr: 1, es: 2 }[lang]; return i !== undefined ? (W[s] ? W[s][i] : s) : (wx[s] || s); }
+  function setLang(l, cb) {
+    var go = function () { lang = l; try { localStorage.setItem('ccNeedLang', l); } catch (e) {} micLang(); cb(true); };
+    if (/^(en|sw|fr|es)$/.test(l)) return go();
+    var have = wxLoad(l); if (have) { wx = have; return go(); }
+    var keys = Object.keys(W);
+    run('needWords', [l, keys], function (r) {
+      if (!r || !r.success || !r.words || r.words.length !== keys.length) return cb(false);
+      wx = {}; keys.forEach(function (k, i) { wx[k] = r.words[i]; });
+      try { localStorage.setItem('ccNeedWords_' + l, JSON.stringify({ n: keys.length, w: wx })); } catch (e) {}
+      go();
+    }, function () { cb(false); });
+  }
+  function micLang() { window.ccMicLang = SPEAK[lang] === undefined ? '' : SPEAK[lang]; }
 
   /* ---------- styles (app colors: plum, cream, gold) ---------- */
   var css = document.createElement('style');
@@ -69,6 +211,18 @@
     '#mcSheet input[type=password]{width:100%;box-sizing:border-box;border:1px solid #e0d4bd;border-radius:12px;padding:11px;font:inherit;font-size:16px;background:#fff;color:#2a2030}' +
     '#mcSheet .lnk{background:none;border:0;padding:8px 0;font:inherit;font-weight:700;color:#7a5a1f;text-decoration:underline;cursor:pointer}' +
     '#mcSheet .warn{background:#fdecea;border:1px solid #f1b8b0;border-radius:12px;padding:10px;margin-top:10px;font-size:.9em;color:#7a2418}' +
+    '#mcSheet [hidden]{display:none!important}#mcSheet .langbar select{font-size:1.05em;font-weight:700}#mcSheet .langbar label{margin-top:0}' +
+    '#mcSheet .way{display:block;width:100%;text-align:start;border:1px solid #d9c9a8;background:#fff;border-radius:16px;padding:16px;margin-top:10px;font:inherit;font-weight:700;font-size:1.08em;color:#3d2b56;cursor:pointer}#mcSheet .way[data-w=easy]{background:#3d2b56;color:#fff}' +
+    '#mcSheet .golink{display:block;box-sizing:border-box;text-align:center;text-decoration:none}' +
+    '#mcSheet .ask,#mcSheet .askhelp,#mcSheet .prog,#mcSheet .nav,#mcSheet .easyonly{display:none}#mcSheet .easy .fullonly,#mcSheet .easy .q{display:none}#mcSheet .easy .q.on{display:block}' +
+    '#mcSheet .easy .ask{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-size:1.75em;line-height:1.15;margin:16px 0 6px;color:#3d2b56}#mcSheet .easy .askhelp{display:block;margin:0 0 8px;line-height:1.45}#mcSheet .easy .easyonly{display:block}' +
+    '#mcSheet .easy .prog{display:block;height:8px;border-radius:8px;background:#eadfca;margin:14px 0 0;overflow:hidden}#mcSheet .easy .prog i{display:block;height:100%;background:#c9a961}' +
+    '#mcSheet .easy input,#mcSheet .easy textarea{font-size:18px}#mcSheet .easy .chips{display:grid;grid-template-columns:1fr 1fr}#mcSheet .easy .chips button{border-radius:16px;padding:14px 8px;font-size:1em;font-weight:700}#mcSheet .chips .ic{margin-inline-end:6px}#mcSheet .easy .chips .ic{display:block;font-size:1.7em;margin:0}' +
+    '#mcSheet .easy .nav{display:flex;gap:8px;margin-top:20px}#mcSheet .nav button{flex:1;border:1px solid #d9c9a8;background:#fff;color:#3d2b56;border-radius:999px;padding:15px 6px;font:inherit;font-weight:700;cursor:pointer}#mcSheet .nav #mnNext{flex:1.6;background:#3d2b56;color:#fff}' +
+    '#mcSheet #mnMode,#mcSheet #mnVoiceDel{display:block;margin:6px auto 0}#mcSheet .sentok #mnMode{display:none}' +
+    '#mcSheet .voice{margin-top:12px}#mcSheet #mnRec{width:100%;border:2px solid #3d2b56;background:#fff;color:#3d2b56;border-radius:999px;padding:14px;font:inherit;font-weight:700;font-size:1.05em;cursor:pointer}#mcSheet audio{width:100%;margin-top:8px}#mcSheet .hear{border:1px solid #d9c9a8;background:#fff;border-radius:999px;padding:6px 12px;font:600 14px "Source Sans 3",sans-serif;color:#3d2b56;cursor:pointer;vertical-align:middle}' +
+    '#mcSheet .sum{display:grid;grid-template-columns:1fr auto;width:100%;text-align:start;background:#fff;border:0;border-bottom:1px solid #eadfca;padding:10px 4px;font:inherit;color:#2a2030;cursor:pointer}#mcSheet .sum small{grid-column:1/3;color:#6b5c78}#mcSheet .sum span{overflow-wrap:anywhere}#mcSheet .sum i{font-style:normal;font-weight:700;color:#7a5a1f;text-decoration:underline}' +
+    '#mcSheet .sentok .nav,#mcSheet .sentok .presend,#mcSheet .sentok #mnSum,#mcSheet .sentok .prog,#mcSheet .sentok #mnMode,#mcSheet .sentok .ask{display:none!important}' +
     '#mcTicker{margin:14px 0 0;max-width:520px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);overflow:hidden;cursor:pointer}' +
     '#mcTicker .lab{font-size:.68em;letter-spacing:2px;text-transform:uppercase;color:#f1d999;font-weight:700;padding:8px 12px 0}' +
     '#mcTicker .run{white-space:nowrap;overflow:hidden;padding:4px 0 9px}' +
@@ -86,7 +240,7 @@
     var body = $('mcBody'); if (!body || (tab !== 'need' && tab !== 'help')) return;
     var d = { at: Date.now(), f: {}, c: {} }, any = false;
     Array.prototype.forEach.call(body.querySelectorAll('input[id],textarea[id],select[id]'), function (e) {
-      if (e.type === 'file' || e.type === 'password' || /^mj/.test(e.id)) return; /* never keep passwords or sign-up details */
+      if (e.type === 'file' || e.type === 'password' || /^mj|^mnLang$/.test(e.id)) return; /* never keep passwords or sign-up details */
       if (e.type === 'checkbox') { d.f[e.id] = e.checked; if (e.checked) any = true; return; }
       d.f[e.id] = e.value; if (String(e.value).trim()) any = true;
     });
@@ -104,8 +258,8 @@
 
   /* ---------- the sheet ---------- */
   var tab = 'need', board = null, sent = {}, touched = false; /* touched: a blank form that was only opened must never erase saved answers */
-  function chips(id, list, multi) {
-    return '<div class="chips" id="' + id + '" data-multi="' + (multi ? 1 : 0) + '">' + list.map(function (t) { return '<button type="button" data-v="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
+  function chips(id, list, multi, icons) {
+    return '<div class="chips" id="' + id + '" data-multi="' + (multi ? 1 : 0) + '">' + list.map(function (t) { return '<button type="button" data-v="' + esc(t) + '">' + (icons ? '<span class="ic" aria-hidden="true">' + (icons[t] || '') + '</span>' : '') + esc(tab === 'need' ? L(t) : t) + '</button>'; }).join('') + '</div>';
   }
   function picked(id) { return Array.prototype.map.call(document.querySelectorAll('#' + id + ' button.on'), function (b) { return b.getAttribute('data-v'); }); }
   function wireChips(root) {
@@ -125,31 +279,140 @@
       '<div class="two"><div><label for="' + pfx + 'Country">Country</label><input type="text" id="' + pfx + 'Country" autocomplete="country-name"></div>' +
       '<div><label for="' + pfx + 'City">City / State / County</label><input type="text" id="' + pfx + 'City"></div></div>';
   }
+  function row(id, label, input) { return '<label for="' + id + '">' + esc(L(label)) + '</label>' + input; }
+  function q(name, ask, inner, help) { return '<section class="q" data-q="' + name + '">' + (ask ? '<h4 class="ask">' + esc(L(ask)) + ' <button type="button" class="hear" hidden>\uD83D\uDD0A ' + esc(L('Listen')) + '</button></h4>' : '') + (help ? '<p class="askhelp">' + esc(L(help)) + '</p>' : '') + inner + '</section>'; }
+  var ICON = { 'Medical': '\uD83C\uDFE5', 'Rent / housing': '\uD83C\uDFE0', 'Food': '\uD83C\uDF5A', 'Utilities': '\uD83D\uDCA1', 'School fees': '\uD83C\uDF92', 'Transport': '\uD83D\uDE8C', 'Loan / debt': '\uD83D\uDCB3', 'Funeral': '\uD83D\uDD4A\uFE0F', 'Work / income': '\uD83D\uDD28', 'Other': '\u2795' };
+  /* country name (as people type it) -> its currency, so nobody has to know the code */
+  var COUNTRY = { 'Kenya': 'KES', 'Uganda': 'UGX', 'Tanzania': 'TZS', 'Rwanda': 'RWF', 'Burundi': 'BIF', 'Ethiopia': 'ETB', 'Somalia': 'SOS', 'South Sudan': 'SSP', 'DR Congo': 'CDF', 'Congo': 'XAF', 'Cameroon': 'XAF', 'Gabon': 'XAF', 'Chad': 'XAF', 'Nigeria': 'NGN', 'Ghana': 'GHS', 'Togo': 'XOF', 'Benin': 'XOF', 'Senegal': 'XOF', 'Mali': 'XOF', 'Niger': 'XOF', 'Burkina Faso': 'XOF', 'C\u00F4te d\u2019Ivoire': 'XOF', 'Guinea': 'GNF', 'Liberia': 'LRD', 'Sierra Leone': 'SLE', 'Gambia': 'GMD', 'Zambia': 'ZMW', 'Zimbabwe': 'USD', 'Malawi': 'MWK', 'Mozambique': 'MZN', 'Madagascar': 'MGA', 'Botswana': 'BWP', 'Namibia': 'NAD', 'South Africa': 'ZAR', 'Angola': 'AOA', 'Egypt': 'EGP', 'Morocco': 'MAD', 'Sudan': 'SDG', 'United States': 'USD', 'Canada': 'CAD', 'United Kingdom': 'GBP', 'France': 'EUR', 'Belgium': 'EUR', 'Germany': 'EUR', 'Spain': 'EUR', 'Italy': 'EUR', 'Portugal': 'EUR', 'Haiti': 'HTG', 'Jamaica': 'JMD', 'Dominican Republic': 'DOP', 'Trinidad and Tobago': 'TTD', 'Mexico': 'MXN', 'Guatemala': 'GTQ', 'Honduras': 'HNL', 'El Salvador': 'USD', 'Colombia': 'COP', 'Venezuela': 'VES', 'Peru': 'PEN', 'Ecuador': 'USD', 'Brazil': 'BRL', 'Argentina': 'ARS', 'India': 'INR', 'Pakistan': 'PKR', 'Bangladesh': 'BDT', 'Nepal': 'NPR', 'Sri Lanka': 'LKR', 'Philippines': 'PHP', 'China': 'CNY', 'Australia': 'AUD' };
+  function curOf(c) { c = String(c || '').trim().toLowerCase(); var hit = ''; Object.keys(COUNTRY).forEach(function (k) { if (k.toLowerCase() === c) hit = COUNTRY[k]; }); return hit || { 'usa': 'USD', 'us': 'USD', 'uk': 'GBP', 'drc': 'CDF', 'ivory coast': 'XOF' }[c] || ''; }
+  function langBar() {
+    return '<div class="langbar"><label for="mnLang">\uD83C\uDF10 ' + esc(L('Choose your language')) + '</label><select id="mnLang">' + LANGS.map(function (l) { return '<option value="' + l[0] + '"' + (l[0] === lang ? ' selected' : '') + '>' + esc(l[1]) + '</option>'; }).join('') + '</select>' +
+      (/^(en|sw|fr|es)$/.test(lang) ? '' : '<p class="hint">' + esc(L('This language was translated by a computer. Some words may be wrong.')) + '</p>') + '<div id="mnLangMsg" class="hint" role="status"></div></div>';
+  }
+  function intro() {
+    return '<div class="card" id="mnIntro">' + langBar() + '<h3>' + esc(L('How do you want to do this?')) + '</h3>' +
+      '<button type="button" class="way" data-w="easy">\uD83D\uDC47 ' + esc(L('One question at a time (easiest)')) + '</button>' +
+      '<button type="button" class="way" data-w="full">\uD83D\uDCC4 ' + esc(L('See the whole form')) + '</button>' +
+      '<button type="button" class="way" data-w="help">\uD83E\uDD1D ' + esc(L('I need someone to help me fill it out')) + '</button>' +
+      '<div id="mnAskHelp" hidden><p>' + esc(L('You can hand this phone to someone you trust, or a person on our team can fill it out for you. Send us these five things in a message:')) + '</p><ol>' +
+      ['Your name and email', 'Your country and town', 'What you need', 'How much money, and by what date', 'Who must be paid'].map(function (x) { return '<li>' + esc(L(x)) + '</li>'; }).join('') + '</ol><a class="go golink" href="../chat.html">' + esc(L('Message our team')) + '</a></div>' +
+      '<p class="hint">' + esc(L('You can write in your own language. We translate it for our team.')) + ' ' + esc(L('Your answers stay on this phone while you type. You can stop and come back.')) + '</p></div>';
+  }
   function needForm() {
-    return '<div id="mnMine"></div><div class="card"><h3>I have a need</h3>' +
-      '<div class="hint">Tell us exactly what is needed so we can pray, look for help where you live, and, when we can, pay the bill straight to the provider. Only the Community Covenant team sees these answers. The public board never shows your name, contact details or story.</div>' +
-      '<div class="hint" style="margin-top:8px"><b>Before you can receive help,</b> the team must check who you are, where you live, and the bill or other proof of the need. When help comes, we pay the provider directly when possible, or ask for the receipt. Please do not upload a picture of your ID here.</div>' +
-      '<div class="hint" style="margin-top:8px"><b>Fill this out first.</b> When you press Send, you will join Community Covenant (free) or sign in, so we can email you a status update every day. Your answers stay on this phone while you type, so you can leave and come back.</div>' +
-      contactFields('mn') +
-      '<label>What kind of need?</label>' + chips('mnType', TYPES, false) +
-      '<label for="mnWhat">What exactly is needed?</label><textarea id="mnWhat" placeholder="Example: my mum needs treatment for kidney stones at the county hospital"></textarea>' +
-      '<div class="two"><div><label for="mnCur">Currency</label><input type="text" id="mnCur" placeholder="KES, USD, NGN…" maxlength="8"></div>' +
-      '<div><label for="mnAmt">Exact amount</label><input type="number" id="mnAmt" inputmode="decimal" min="0" step="any"></div></div>' +
-      '<label for="mnUsd">About how much in US dollars? (if you know)</label><input type="number" id="mnUsd" inputmode="decimal" min="0" step="any">' +
-      '<label for="mnDue">When is it due?</label><input type="date" id="mnDue">' +
-      '<label>Will it grow if it isn\u2019t paid? (late fees, interest, daily hospital charges)</label>' + chips('mnGrows', ['Yes', 'No', 'Not sure'], false) +
-      '<label for="mnGrowsHow">If yes, how much and how often?</label><input type="text" id="mnGrowsHow" placeholder="Example: 500 KES late fee every week">' +
-      '<div class="two"><div><label for="mnHouse">People in your household</label><input type="number" id="mnHouse" inputmode="numeric" min="1"></div>' +
-      '<div><label for="mnIncome">Monthly income (any)</label><input type="text" id="mnIncome" placeholder="0 is okay"></div></div>' +
-      '<label for="mnJob">Do you work? What do you do?</label><input type="text" id="mnJob" placeholder="Example: part-time, selling, looking for work">' +
-      '<label for="mnAsked">Who have you already asked? (family, church, chama, government or health programs)</label><textarea id="mnAsked"></textarea>' +
-      '<label for="mnSkills">What work can you do? (so we can look for income for you)</label><input type="text" id="mnSkills" placeholder="Example: cooking, hair, social media, driving, teaching">' +
-      '<label for="mnPayee">Who would be paid? (hospital, landlord, school, lender)</label><input type="text" id="mnPayee" placeholder="Name of the provider, if you know">' +
-      '<label for="mnProof">Photo of the bill, invoice or notice</label><input type="file" id="mnProof" accept="image/*">' +
-      '<label for="mnPrayer">What should we pray for?</label><textarea id="mnPrayer"></textarea>' +
-      '<label class="agree"><input type="checkbox" id="mnAgree"><span>I understand: the team prays first, reviews every need, checks my identity, my location and proof of the need before any help is given, and pays the provider directly when possible. Help depends on what God provides through the members and is not promised. The team may also point me to help where I live.</span></label>' +
-      '<label class="agree"><input type="checkbox" id="mnBoard"><span><b>Show my need on the public board.</b> People will see a random screen name (like Lily-4821), my age, my town and country, the type of need and the amount. Never my name. If you leave this empty, only the count goes up.</span></label>' +
-      '<button type="button" class="go" id="mnGo">Send my need to the team</button><div class="out" id="mnOut" role="status"></div></div>';
+    var u = user() || {}, T = function (s) { return esc(L(s)); };
+    var txt = function (id, extra) { return '<input type="text" id="' + id + '"' + (extra || '') + '>'; }, num = function (id, extra) { return '<input type="number" id="' + id + '" inputmode="decimal" min="0" step="any"' + (extra || '') + '>'; };
+    return '<div id="mnMine"></div>' + (mode ? '' : intro()) + '<div class="card' + (mode === 'easy' ? ' easy' : '') + '" id="mnCard"' + (mode ? '' : ' hidden') + '>' + (mode ? langBar() : '') +
+      '<div class="prog"><i></i></div><div class="fullonly"><h3>' + T('I have a need') + '</h3>' +
+      '<div class="hint">' + T('Tell us exactly what is needed so we can pray, look for help where you live, and, when we can, pay the bill straight to the provider. Only the Community Covenant team sees these answers. The public board never shows your name, contact details or story.') + '</div>' +
+      '<div class="hint" style="margin-top:8px">' + T('Before you can receive help, the team must check who you are, where you live, and the bill or other proof of the need. When help comes, we pay the provider directly when possible, or ask for the receipt. Please do not upload a picture of your ID here.') + '</div>' +
+      '<div class="hint" style="margin-top:8px"><b>' + T('Fill this out first. When you press Send, you will join Community Covenant (free) or sign in, so we can email you a status update every day.') + '</b> ' + T('Your answers stay on this phone while you type. You can stop and come back.') + '</div></div>' +
+      q('where', 'Where do you live?', row('mnCountry', 'Country', txt('mnCountry', ' autocomplete="country-name" list="mnCountries"')) + '<datalist id="mnCountries">' + Object.keys(COUNTRY).sort().map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' + row('mnCity', 'City / State / County', txt('mnCity'))) +
+      q('type', 'What do you need help with?', '<label class="fullonly">' + T('What kind of need?') + '</label>' + chips('mnType', TYPES, false, ICON)) +
+      q('what', 'Tell us what happened', row('mnWhat', 'What exactly is needed?', '<textarea id="mnWhat" placeholder="' + T('Example: my mum needs treatment at the county hospital') + '"></textarea>') +
+        '<div class="voice"><button type="button" id="mnRec">\uD83C\uDFA4 ' + T('Record my voice') + '</button><input type="file" id="mnVoiceFile" accept="audio/*" hidden><div id="mnVoice" role="status"></div></div>', 'Write a few words, or record your voice. Use any language.') +
+      q('amount', 'How much money is needed?', '<div class="two"><div>' + row('mnCur', 'Currency', txt('mnCur', ' placeholder="KES, USD, NGN\u2026" maxlength="8"')) + '</div><div>' + row('mnAmt', 'Exact amount', num('mnAmt')) + '</div></div>') +
+      q('usd', '', row('mnUsd', 'About how much in US dollars? (if you know)', num('mnUsd'))) +
+      q('due', 'When must it be paid?', row('mnDue', 'When is it due?', '<input type="date" id="mnDue">')) +
+      q('extra', '', '<label>' + T('Will it grow if it isn\u2019t paid? (late fees, interest, daily hospital charges)') + '</label>' + chips('mnGrows', ['Yes', 'No', 'Not sure'], false) + row('mnGrowsHow', 'If yes, how much and how often?', txt('mnGrowsHow')) +
+        '<div class="two"><div>' + row('mnHouse', 'People in your household', '<input type="number" id="mnHouse" inputmode="numeric" min="1">') + '</div><div>' + row('mnIncome', 'Monthly income (any)', txt('mnIncome', ' placeholder="' + T('0 is okay') + '"')) + '</div></div>' +
+        row('mnAsked', 'Who have you already asked? (family, church, chama, government or health programs)', '<textarea id="mnAsked"></textarea>')) +
+      q('payee', 'Who must be paid?', row('mnPayee', 'Who would be paid? (hospital, landlord, school, lender)', txt('mnPayee')) + row('mnProof', 'Photo of the bill, invoice or notice', '<input type="file" id="mnProof" accept="image/*">')) +
+      q('me', 'Who are you?', row('mnName', 'Your name', '<input type="text" id="mnName" autocomplete="name" value="' + esc(u.name || '') + '">') + row('mnEmail', 'Email', '<input type="email" id="mnEmail" autocomplete="email" autocapitalize="none" value="' + esc(u.email || '') + '">') + row('mnPhone', 'Phone / WhatsApp', '<input type="tel" id="mnPhone" autocomplete="tel">'), 'We send news about your request to this email.') +
+      q('work', 'Work and prayer', row('mnJob', 'Do you work? What do you do?', txt('mnJob')) + row('mnSkills', 'What work can you do? (so we can look for income for you)', txt('mnSkills', ' placeholder="' + T('Example: cooking, hair, driving, teaching') + '"')) + row('mnPrayer', 'What should we pray for?', '<textarea id="mnPrayer"></textarea>'), 'You can skip this. It helps us look for work for you and pray with you.') +
+      q('send', 'Check and send', '<div id="mnSum"></div><div class="presend"><p class="easyonly hint">' + T('Before you can receive help, the team must check who you are, where you live, and the bill or other proof of the need. When help comes, we pay the provider directly when possible, or ask for the receipt. Please do not upload a picture of your ID here.') + '</p>' +
+        '<label class="agree"><input type="checkbox" id="mnAgree"><span>' + T('I understand: the team prays first, reviews every need, checks my identity, my location and proof of the need before any help is given, and pays the provider directly when possible. Help depends on what God provides through the members and is not promised. The team may also point me to help where I live.') + '</span></label>' +
+        '<label class="agree"><input type="checkbox" id="mnBoard"><span><b>' + T('Show my need on the public board.') + '</b> ' + T('People will see a random screen name (like Lily-4821), my age, my town and country, the type of need and the amount. Never my name. If you leave this empty, only the count goes up.') + '</span></label></div>' +
+        '<button type="button" class="go" id="mnGo">' + T('Send my need to the team') + '</button><div class="out" id="mnOut" role="status"></div>') +
+      '<div class="nav"><button type="button" id="mnBack">\u2039 ' + T('Back') + '</button><button type="button" id="mnSkip">' + T('Skip') + '</button><button type="button" id="mnNext">' + T('Next') + ' \u203A</button></div><div id="mnStepMsg" class="out" role="status"></div>' +
+      '<button type="button" class="lnk" id="mnMode">' + T(mode === 'easy' ? 'See the whole form' : 'One question at a time (easiest)') + '</button></div>';
+  }
+
+  /* ---------- easy way: the same form, one question on the screen at a time ---------- */
+  var mode = '', step = 0, voice = '', STEPS = ['where', 'type', 'what', 'amount', 'due', 'payee', 'me', 'work', 'send'], CANSKIP = { where: 1, amount: 1, due: 1, payee: 1, work: 1 };
+  function goStep(name) { if (mode !== 'easy') return; var i = STEPS.indexOf(name); if (i >= 0) { step = i; showStep(); } }
+  function showStep() {
+    var card = $('mnCard'); if (!card || mode !== 'easy') return; var name = STEPS[step];
+    try { localStorage.setItem('ccNeedStep', String(step)); } catch (e) {}
+    Array.prototype.forEach.call(card.querySelectorAll('.q'), function (s) { s.classList.toggle('on', s.getAttribute('data-q') === name); });
+    card.querySelector('.prog i').style.width = Math.round((step + 1) / STEPS.length * 100) + '%';
+    $('mnBack').style.visibility = step ? '' : 'hidden'; $('mnSkip').style.display = CANSKIP[name] ? '' : 'none'; $('mnNext').style.display = name === 'send' ? 'none' : ''; $('mnStepMsg').textContent = '';
+    if (name === 'amount' && !v('mnCur')) $('mnCur').value = curOf(v('mnCountry'));
+    if (name === 'send') summary();
+    var sh = $('mcSheet'); if (sh) sh.scrollTop = Math.max(0, card.offsetTop - 70);
+  }
+  function summary() {
+    var rows = [['where', [v('mnCity'), v('mnCountry')].filter(String).join(', ')], ['type', picked('mnType').map(L).join('')], ['what', v('mnWhat') + (voice ? (v('mnWhat') ? ' \u00B7 ' : '') + '\uD83C\uDFA4 ' + L('Voice message added') : '')], ['amount', v('mnAmt') ? v('mnCur') + ' ' + v('mnAmt') : ''], ['due', v('mnDue')], ['payee', v('mnPayee')], ['me', [v('mnName'), v('mnEmail'), v('mnPhone')].filter(String).join(' \u00B7 ')]];
+    var ask = { where: 'Where do you live?', type: 'What do you need help with?', what: 'What exactly is needed?', amount: 'How much money is needed?', due: 'When must it be paid?', payee: 'Who must be paid?', me: 'Who are you?' };
+    $('mnSum').innerHTML = mode === 'easy' ? rows.map(function (r) { return '<button type="button" class="sum" data-s="' + r[0] + '"><small>' + esc(L(ask[r[0]])) + '</small><span>' + (esc(r[1]) || '\u2014') + '</span><i>' + esc(L('change')) + '</i></button>'; }).join('') : '';
+  }
+  function nextStep(skip) {
+    var name = STEPS[step], m = '';
+    if (!skip) {
+      if (name === 'type' && !picked('mnType').length) m = 'Please choose one.';
+      if (name === 'what' && !v('mnWhat') && !voice) m = 'Please tell us what is needed.';
+      if (name === 'me' && !v('mnName')) m = 'Please add your name.';
+      else if (name === 'me' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('mnEmail'))) m = 'Please add your email. Your status updates are sent there.';
+    }
+    if (m) { $('mnStepMsg').textContent = L(m); return; }
+    if (step < STEPS.length - 1) { step++; showStep(); }
+  }
+  function setMode(m) {
+    if (touched) draftSave(); mode = m; var s = 0; try { s = Number(localStorage.getItem('ccNeedStep')) || 0; localStorage.setItem('ccNeedMode', m); } catch (e) {}
+    step = draftAll().need ? Math.min(s, STEPS.length - 1) : 0; paint();
+  }
+  /* ---------- voice message (1 minute, goes to the team; kept on this phone with the answers until sent) ---------- */
+  var recNow = null;
+  function voiceKeep() { try { if (voice) localStorage.setItem('ccNeedVoice', JSON.stringify({ at: Date.now(), v: voice })); else localStorage.removeItem('ccNeedVoice'); } catch (e) {} }
+  try { var vk = JSON.parse(localStorage.getItem('ccNeedVoice') || 'null'); if (vk && Date.now() - vk.at < DDAYS * 864e5) voice = vk.v; else voiceKeep(); } catch (e) {}
+  function voiceShow(msg) {
+    var b = $('mnVoice'); if (!b) return;
+    b.innerHTML = (msg ? '<p>' + esc(L(msg)) + '</p>' : '') + (voice ? '<audio controls src="' + voice + '"></audio><button type="button" class="lnk" id="mnVoiceDel">' + esc(L('Delete recording')) + '</button>' : '');
+    if ($('mnVoiceDel')) $('mnVoiceDel').addEventListener('click', function () { voice = ''; voiceKeep(); voiceShow(''); });
+    if ($('mnRec')) $('mnRec').textContent = recNow ? '\u23F9 ' + L('Stop recording') : '\uD83C\uDFA4 ' + L('Record my voice');
+  }
+  function voiceSet(blob) {
+    if (blob.size > 2200000) return voiceShow('That recording is too long. Please keep it under 1 minute.');
+    var rd = new FileReader(); rd.onload = function () { voice = String(rd.result).replace(/^data:([^;,]+)[^,]*,/, 'data:$1;base64,'); voiceKeep(); voiceShow('Recording saved. Listen to it here.'); }; rd.readAsDataURL(blob);
+  }
+  function voiceFallback() { var f = $('mnVoiceFile'); if (f) f.hidden = false; voiceShow('The microphone did not open here. Choose a voice recording from your phone, or write.'); }
+  function voiceTap() {
+    if (recNow) { try { recNow.stop(); } catch (e) {} return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) return voiceFallback();
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+      var parts = [], r; try { r = new MediaRecorder(st, { audioBitsPerSecond: 32000 }); } catch (e) { r = new MediaRecorder(st); }
+      recNow = r; r.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
+      var t = setTimeout(function () { if (recNow === r) r.stop(); }, 60000);
+      r.onstop = function () { clearTimeout(t); recNow = null; st.getTracks().forEach(function (x) { x.stop(); }); if (parts.length) voiceSet(new Blob(parts, { type: r.mimeType || 'audio/webm' })); else voiceShow(''); };
+      r.start(); voiceShow('Recording. Speak now, up to 1 minute.');
+    }).catch(voiceFallback);
+  }
+  /* ---------- read the question out loud, only when this phone has a voice for the language ---------- */
+  function hearSetup() {
+    if (!window.speechSynthesis) return;
+    var want = (SPEAK[lang] || (lang === 'en' ? 'en-US' : '')).slice(0, 2), vo = want && speechSynthesis.getVoices().filter(function (x) { return x.lang.slice(0, 2).toLowerCase() === want; })[0]; if (!vo) return;
+    Array.prototype.forEach.call(document.querySelectorAll('#mnCard .hear'), function (b) {
+      b.hidden = false; b.onclick = function () { var s = b.closest('.q'), t = [s.querySelector('.ask').firstChild.textContent].concat(Array.prototype.map.call(s.querySelectorAll('.askhelp,label:not(.fullonly):not(.agree)'), function (x) { return x.textContent; })).join('. '), sp = new SpeechSynthesisUtterance(t); sp.voice = vo; sp.lang = vo.lang; sp.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(sp); };
+    });
+  }
+  function wireNeed(body) {
+    $('mnGo').addEventListener('click', sendNeed); mine();
+    $('mnLang').addEventListener('change', function () {
+      var l = this.value, m = $('mnLangMsg'); m.textContent = '\u2026'; if (touched) draftSave();
+      setLang(l, function (ok) { if (ok) { labels(); paint(); } else { m.textContent = 'This language is not ready right now. Please try again or choose another.'; $('mnLang').value = lang; } });
+    });
+    Array.prototype.forEach.call(body.querySelectorAll('.way'), function (b) { b.addEventListener('click', function () { var w = b.getAttribute('data-w'); if (w === 'help') { $('mnAskHelp').hidden = !$('mnAskHelp').hidden; return; } setMode(w); }); });
+    $('mnMode').addEventListener('click', function () { setMode(mode === 'easy' ? 'full' : 'easy'); });
+    $('mnNext').addEventListener('click', function () { nextStep(false); }); $('mnSkip').addEventListener('click', function () { nextStep(true); });
+    $('mnBack').addEventListener('click', function () { if (step) { step--; showStep(); } });
+    $('mnSum').addEventListener('click', function (e) { var b = e.target.closest('.sum'); if (b) goStep(b.getAttribute('data-s')); });
+    $('mnCountry').addEventListener('change', function () { var c = curOf(this.value); if (c && !v('mnCur')) { $('mnCur').value = c; } });
+    $('mnRec').addEventListener('click', voiceTap); $('mnVoiceFile').addEventListener('change', function () { if (this.files[0]) voiceSet(this.files[0]); }); voiceShow('');
+    hearSetup(); if (mode === 'easy') showStep();
+  }
+  function labels() { /* tabs and Back in the chosen language */
+    var t = { need: 'I have a need', help: 'I want to help', board: 'Needs board' };
+    Array.prototype.forEach.call(document.querySelectorAll('#mcSheet .tabs button'), function (b) { b.textContent = L(t[b.getAttribute('data-t')]); });
+    if ($('mcClose')) $('mcClose').textContent = '\u2039 ' + L('Back');
   }
   function helpForm() {
     return '<div class="card"><h3>I want to help</h3>' +
@@ -236,42 +499,57 @@
       name: v('mnName'), email: v('mnEmail'), phone: v('mnPhone'), country: v('mnCountry'), city: v('mnCity'),
       type: picked('mnType')[0] || 'Other', what: v('mnWhat'), currency: v('mnCur'), amount: v('mnAmt'), usd: v('mnUsd'), due: v('mnDue'),
       grows: picked('mnGrows')[0] || '', growsHow: v('mnGrowsHow'), household: v('mnHouse'), income: v('mnIncome'), job: v('mnJob'),
-      asked: v('mnAsked'), skills: v('mnSkills'), payee: v('mnPayee'), prayer: v('mnPrayer'), agree: !!($('mnAgree') && $('mnAgree').checked), showBoard: !!($('mnBoard') && $('mnBoard').checked)
+      asked: v('mnAsked'), skills: v('mnSkills'), payee: v('mnPayee'), prayer: v('mnPrayer'), agree: !!($('mnAgree') && $('mnAgree').checked), showBoard: !!($('mnBoard') && $('mnBoard').checked), lang: lang
     };
-    if (!f.name) { out.textContent = 'Please add your name.'; return; }
+    if (!f.name) { out.textContent = L('Please add your name.'); return; }
     if (user() && user().email) f.email = user().email;
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email)) { out.textContent = 'Please add your email. Your status updates are sent there.'; return; }
-    if (!f.what) { out.textContent = 'Please tell us what is needed.'; return; }
-    if (!f.agree) { out.textContent = 'Please check the box to agree to how the Member Connector works.'; return; }
-    var btn = $('mnGo'); btn.disabled = true; out.textContent = 'Sending\u2026';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email)) { out.textContent = L('Please add your email. Your status updates are sent there.'); return; }
+    if (!f.what && !voice) { out.textContent = L('Please tell us what is needed.'); return; }
+    if (!f.agree) { out.textContent = L('Please check the box to agree to how the Member Connector works.'); return; }
+    var btn = $('mnGo'); btn.disabled = true; out.textContent = L('Sending\u2026');
     shrink(($('mnProof').files || [])[0], function (proof) { post(f, proof); });
   }
   /* ---------- send; join or sign in at the end ---------- */
+  function heldBox(ref, email) {
+    return '<div class="join"><h4>' + esc(L('One last step: check your email')) + '</h4><p>' + esc(L('We saved your need. Your reference is')) + ' <b>' + esc(ref) + '</b>.</p><p>' + esc(L('We sent an email to')) + ' <b>' + esc(email) + '</b>.</p><p>' + esc(L('Open it and tap the button that says "Verify Email". Your need then goes to the team by itself. You do not have to fill this out again.')) + '</p><button type="button" class="lnk" id="mjResend">' + esc(L('No email? Check spam, or tap here to send it again.')) + '</button><div id="mjMsg" role="status"></div></div>';
+  }
+  function sentOk() { var c = $('mnCard'); if (c) c.classList.add('sentok'); var sh = $('mcSheet'); if (sh && c) sh.scrollTop = Math.max(0, c.offsetTop - 70); }
   function post(f, proof) {
-    var out = $('mnOut'), btn = $('mnGo'), u = user(), args = [f, proof]; if (!out) return;
+    var out = $('mnOut'), btn = $('mnGo'), u = user(), args = [f, proof, voice]; if (!out) return;
+    if (f.finish) { out.innerHTML = heldBox(f.finish, f.email); $('mjResend').addEventListener('click', function () { resend(f.email); }); sentOk(); return; } /* the team already filled this one out */
     if (u && u.token) args.push(u.token);
-    out.textContent = 'Sending\u2026'; btn.disabled = true;
+    out.textContent = L('Sending\u2026'); btn.disabled = true;
     run('needSubmit', args, function (r) {
       btn.disabled = false; btn.style.display = '';
       if (r && r.success) {
-        draftClear('need'); sent.need = true; btn.style.display = 'none';
-        if (r.held) out.innerHTML = '<div class="join"><h4>One last step: check your email</h4><p>We saved your need. Your reference is <b>' + esc(r.ref) + '</b>.</p><p>Open the email we just sent to <b>' + esc(f.email) + '</b> and tap <b>Verify Email</b>. Your need then goes to the team by itself. You do not have to fill this out again.</p><p>No email? Check spam, or <button type="button" class="lnk" id="mjResend">send it again</button>.</p><div id="mjMsg" role="status"></div></div>';
-        else out.innerHTML = 'Received. Your reference is <b>' + esc(r.ref) + '</b>. The team will review it and pray. ' + (r.crisis ? '' : 'We will email <b>' + esc(f.email) + '</b> every day with the status until it is met. ') +
-          'For prayer with the whole community right away, post a prayer request in <a href="' + GROUP_URL + '" target="_blank" rel="noopener">Faith and Findings Forum</a> (leave out private details).' +
-          (r.crisis ? '<div class="warn">You are not alone. If you are thinking about ending your life or are in danger, call or text 988 (US) or your local emergency number right now. A person from our team is being told.</div>' : '');
+        draftClear('need'); sent.need = true; voice = ''; voiceKeep(); btn.style.display = 'none'; try { localStorage.removeItem('ccNeedStep'); } catch (e) {}
+        if (r.held) out.innerHTML = heldBox(r.ref, f.email);
+        else out.innerHTML = esc(L('Received. Your reference is')) + ' <b>' + esc(r.ref) + '</b>. ' + esc(L('The team will review it and pray.')) + ' ' + (r.crisis ? '' : esc(L('We will email you every day with the status until it is met.')) + ' ') +
+          (lang === 'en' ? 'For prayer with the whole community right away, post a prayer request in <a href="' + GROUP_URL + '" target="_blank" rel="noopener">Faith and Findings Forum</a> (leave out private details).' : '') +
+          (r.crisis ? '<div class="warn">' + esc(L('You are not alone. If you are thinking about ending your life or are in danger, call or text 988 (US) or your local emergency number right now. A person from our team is being told.')) + '</div>' : '');
         if ($('mjResend')) $('mjResend').addEventListener('click', function () { resend(f.email); });
-        loadBoard(); mine(); return;
+        sentOk(); loadBoard(); mine(); return;
       }
       if (r && (r.need === 'join' || r.need === 'login')) return gate(r.need, f, proof, r.message);
-      out.textContent = (r && r.message) || 'Could not send. Your answers are saved on this phone. Please try again.';
+      out.textContent = L((r && r.message) || 'Could not send. Your answers are saved on this phone. Please try again.');
     }, function (e) {
       btn.disabled = false; var m = String((e && e.message) || e);
       if (/sign in again/i.test(m)) return gate('login', f, proof, 'Please sign in again to send your need.');
-      out.textContent = m + ' Your answers are saved on this phone.';
+      out.textContent = L('Could not send. Your answers are saved on this phone. Please try again.') + (lang === 'en' ? ' (' + m + ')' : '');
     });
   }
+  /* link from a team-entered request: #connector-finish=REF.CODE */
+  function finish(ref, sig) {
+    mode = 'easy'; step = STEPS.length - 1; tab = 'need'; open('need'); $('mnCard').classList.add('sentok'); $('mnGo').style.display = 'none';
+    var out = $('mnOut'); out.textContent = '\u2026';
+    run('needInvite', [ref, sig], function (r) {
+      if (!r || !r.success) { out.textContent = L('This link is not valid anymore.'); return; }
+      var f = { finish: ref, name: r.name, email: r.email }, go = function () { $('mnCard').classList.add('sentok'); gate('join', f, '', 'Someone on our team filled out your request for you. Join (free) to send it.'); $('mjEdit').hidden = true; };
+      if (r.lang && r.lang !== lang) setLang(r.lang, function () { labels(); paint(); go(); }); else go();
+    }, function () { out.textContent = L('Could not send. Your answers are saved on this phone. Please try again.'); });
+  }
   function say(t) { var m = $('mjMsg'); if (m) m.textContent = t; }
-  function resend(email) { say('Sending\u2026'); run('resendVerification', [email], function (r) { say((r && r.message) || 'Please try again.'); }); }
+  function resend(email) { say(L('Sending\u2026')); run('resendVerification', [email], function (r) { say((r && r.message) || 'Please try again.'); }); }
   function ageGroup(d) {
     var b = new Date(d + 'T12:00:00'), t = new Date(); if (isNaN(b) || b > t) return null;
     var a = t.getFullYear() - b.getFullYear(); if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) a--;
@@ -279,35 +557,35 @@
   }
   function gate(kind, f, proof, msg) {
     var out = $('mnOut'), join = kind === 'join', full = $('fullDisclosures'); $('mnGo').style.display = 'none';
-    out.innerHTML = '<div class="join"><h4>' + (join ? 'Join to send your need' : 'Sign in to send your need') + '</h4><p>' + esc(msg || '') + '</p>' +
-      '<p class="hint">Email: <b>' + esc(f.email) + '</b> <button type="button" class="lnk" id="mjEdit">change</button></p>' +
-      (join ? '<label for="mjDob">Date of birth</label><input type="date" id="mjDob">' : '') +
-      '<label for="mjPw">' + (join ? 'Make a password (8 or more characters)' : 'Password') + '</label><input type="password" id="mjPw" autocomplete="' + (join ? 'new' : 'current') + '-password">' +
-      '<button type="button" class="lnk" id="mjShow">Show password</button>' +
-      (join ? '<label class="agree"><input type="checkbox" id="mjAgree"><span>I have read and agree to the Privacy Notice and Terms of Service. I will get an email about my request each day while it is open, and I can stop the daily ones any time.</span></label>' +
-        '<details class="hint"><summary>Read the Privacy Notice &amp; Terms</summary>' + (full ? full.innerHTML : '') + '</details>' : '') +
-      '<button type="button" class="go" id="mjGo">' + (join ? 'Join and send my need' : 'Sign in and send my need') + '</button><div id="mjMsg" role="status"></div>' +
-      '<p class="hint">' + (join ? 'Already a member? <button type="button" class="lnk" id="mjSwap">Sign in</button>' : '<button type="button" class="lnk" id="mjForgot">Forgot password?</button>') + '</p></div>';
-    $('mjEdit').addEventListener('click', function () { out.innerHTML = ''; $('mnGo').style.display = ''; var e = $('mnEmail'); e.focus(); e.scrollIntoView({ block: 'center' }); });
-    $('mjShow').addEventListener('click', function () { var p = $('mjPw'), h = p.type === 'password'; p.type = h ? 'text' : 'password'; this.textContent = h ? 'Hide password' : 'Show password'; });
+    out.innerHTML = '<div class="join"><h4>' + esc(L(join ? 'Join to send your need' : 'Sign in to send your need')) + '</h4><p>' + esc(L(msg || '')) + '</p>' +
+      '<p class="hint">' + esc(L('Email')) + ': <b>' + esc(f.email) + '</b> <button type="button" class="lnk" id="mjEdit">' + esc(L('change')) + '</button></p>' +
+      (join ? '<label for="mjDob">' + esc(L('Date of birth')) + '</label><input type="date" id="mjDob">' : '') +
+      '<label for="mjPw">' + esc(L(join ? 'Make a password (8 or more characters)' : 'Password')) + '</label><input type="password" id="mjPw" autocomplete="' + (join ? 'new' : 'current') + '-password">' +
+      '<button type="button" class="lnk" id="mjShow">' + esc(L('Show password')) + '</button>' +
+      (join ? '<label class="agree"><input type="checkbox" id="mjAgree"><span>' + esc(L('I have read and agree to the Privacy Notice and Terms of Service. I will get an email about my request each day while it is open, and I can stop the daily ones any time.')) + '</span></label>' +
+        '<details class="hint"><summary>' + esc(L('Read the Privacy Notice & Terms')) + '</summary>' + (full ? full.innerHTML : '') + '</details>' : '') +
+      '<button type="button" class="go" id="mjGo">' + esc(L(join ? 'Join and send my need' : 'Sign in and send my need')) + '</button><div id="mjMsg" role="status"></div>' +
+      '<p class="hint">' + (join ? esc(L('Already a member?')) + ' <button type="button" class="lnk" id="mjSwap">' + esc(L('Sign in')) + '</button>' : '<button type="button" class="lnk" id="mjForgot">' + esc(L('Forgot password?')) + '</button>') + '</p></div>';
+    $('mjEdit').addEventListener('click', function () { out.innerHTML = ''; $('mnGo').style.display = ''; goStep('me'); var e = $('mnEmail'); e.focus(); e.scrollIntoView({ block: 'center' }); });
+    $('mjShow').addEventListener('click', function () { var p = $('mjPw'), h = p.type === 'password'; p.type = h ? 'text' : 'password'; this.textContent = L(h ? 'Hide password' : 'Show password'); });
     if ($('mjSwap')) $('mjSwap').addEventListener('click', function () { gate('login', f, proof, 'Sign in with the email you joined with.'); });
-    if ($('mjForgot')) $('mjForgot').addEventListener('click', function () { say('Sending\u2026'); run('requestPasswordReset', [f.email], function (r) { say((r && r.message) || 'Please try again.'); }); });
+    if ($('mjForgot')) $('mjForgot').addEventListener('click', function () { say(L('Sending\u2026')); run('requestPasswordReset', [f.email], function (r) { say((r && r.message) || 'Please try again.'); }); });
     $('mjGo').addEventListener('click', function () {
-      var b = this, pw = $('mjPw').value, fail = function (m) { b.disabled = false; say(m); };
+      var b = this, pw = $('mjPw').value, fail = function (m) { b.disabled = false; say(L(m)); };
       if (join) {
         var dob = $('mjDob').value, g = dob && ageGroup(dob);
-        if (!g) return say('Please add your date of birth.');
-        if (pw.length < 8) return say('Your password needs 8 or more characters.');
-        if (!$('mjAgree').checked) return say('Please check the box to agree.');
-        b.disabled = true; say('Creating your account. Please stay on this page\u2026');
+        if (!g) return say(L('Please add your date of birth.'));
+        if (pw.length < 8) return say(L('Your password needs 8 or more characters.'));
+        if (!$('mjAgree').checked) return say(L('Please check the box to agree.'));
+        b.disabled = true; say(L('Creating your account. Please stay on this page\u2026'));
         run('registerUser', [f.email, pw, f.name, dob, g, 'No', '', '', '', { browser: navigator.userAgent, timestamp: new Date().toISOString() }], function (r) {
           if (r && r.success) return post(f, proof);
           if (r && r.isDuplicate) return gate('login', f, proof, 'You already have an account with this email. Sign in to send your need.');
           fail((r && r.message) || 'Could not create your account. Please try again.');
         }, function (e) { fail(String((e && e.message) || e)); });
       } else {
-        if (!pw) return say('Please type your password.');
-        b.disabled = true; say('Signing you in\u2026');
+        if (!pw) return say(L('Please type your password.'));
+        b.disabled = true; say(L('Signing you in\u2026'));
         run('loginUser', [f.email, pw], function (r) {
           if (r && r.success) { signedIn(r); f.email = r.email || f.email; return post(f, proof); }
           if (r && r.unverified) return post(f, proof); /* joined but not confirmed yet: hold the need for them */
@@ -326,7 +604,7 @@
     var u = user(), box = $('mnMine'); if (!box || !u || !u.token) return;
     run('myNeeds', [u.token], function (r) {
       var n = (r && r.needs) || [], b = $('mnMine'); if (!b || !n.length) return;
-      b.innerHTML = '<div class="card"><h3>My requests</h3><table><tr><th>Request</th><th>Status</th></tr>' + n.map(function (x) { return '<tr><td>' + esc(x.type) + '<br><span class="hint">' + esc(x.ref) + '</span>' + (x.shown && x.screen ? '<br><span class="hint">On the board as ' + esc(x.screen) + '</span>' : '') + '</td><td>' + esc(x.status) + (x.missing && x.missing.length && !/^(Met|Closed)$/.test(x.status) ? '<br><span class="hint">Still to check: ' + esc(x.missing.join(', ')) + '</span>' : '') + '</td></tr>'; }).join('') + '</table></div>';
+      b.innerHTML = '<div class="card"><h3>' + esc(L('My requests')) + '</h3><table><tr><th>' + esc(L('Request')) + '</th><th>' + esc(L('Status')) + '</th></tr>' + n.map(function (x) { return '<tr><td>' + esc(L(x.type)) + '<br><span class="hint">' + esc(x.ref) + '</span>' + (x.shown && x.screen ? '<br><span class="hint">On the board as ' + esc(x.screen) + '</span>' : '') + '</td><td>' + esc(L(x.status)) + (x.missing && x.missing.length && !/^(Met|Closed)$/.test(x.status) ? '<br><span class="hint">' + esc(L('Still to check')) + ': ' + esc(x.missing.map(L).join(', ')) + '</span>' : '') + '</td></tr>'; }).join('') + '</table></div>';
     }, function () {});
   }
   function sendHelp() {
@@ -345,7 +623,8 @@
     Array.prototype.forEach.call(document.querySelectorAll('#mcSheet .tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tab); });
     body.innerHTML = tab === 'need' ? needForm() : tab === 'help' ? helpForm() : boardView();
     wireChips(body); sent[tab] = false; touched = false; draftRestore();
-    if (tab === 'need') { $('mnGo').addEventListener('click', sendNeed); mine(); }
+    body.dir = tab === 'need' && /^(ar|ur)$/.test(lang) ? 'rtl' : 'ltr';
+    if (tab === 'need') wireNeed(body);
     if (tab === 'help') $('mhGo').addEventListener('click', sendHelp);
     if (tab === 'board') { paintBoard(); loadBoard(); }
   }
@@ -365,15 +644,16 @@
       sh.addEventListener('click', function (e) { if (e.target.closest('.chips button')) { touched = true; sent[tab] = false; setTimeout(keep, 0); } });
       window.addEventListener('pagehide', function () { if (sh.classList.contains('on')) keep(); });
       window.addEventListener('popstate', function () { if (sh.classList.contains('on')) hide(); });
-      sh.querySelector('.tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { tab = b.getAttribute('data-t'); paint(); sh.scrollTop = 0; } });
+      sh.querySelector('.tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { if (touched) keep(); tab = b.getAttribute('data-t'); paint(); sh.scrollTop = 0; } });
     }
-    if (t) tab = t;
+    if (t) tab = t; labels(); micLang();
+    if (!mode && draftAll().need) { try { mode = localStorage.getItem('ccNeedMode') || 'full'; step = Math.min(Number(localStorage.getItem('ccNeedStep')) || 0, STEPS.length - 1); } catch (e) {} }
     var was = sh.classList.contains('on');
     sh.classList.add('on'); sh.scrollTop = 0; paint();
     /* phone Back closes this sheet instead of leaving the app */
     if (!was) try { history.pushState({ mcSheet: 1 }, '', location.href); } catch (e) {}
   }
-  function hide() { var sh = $('mcSheet'); if (sh) sh.classList.remove('on'); }
+  function hide() { var sh = $('mcSheet'); if (sh) sh.classList.remove('on'); window.ccMicLang = ''; if (recNow) try { recNow.stop(); } catch (e) {} }
   function close() { hide(); try { if (history.state && history.state.mcSheet) history.back(); } catch (e) {} }
 
   /* ---------- home screen: button + ticker ---------- */
@@ -405,7 +685,9 @@
     return true;
   }
   window.ccConnector = { open: open, close: close, refresh: loadBoard };
-  function fromLink() { if (/connector|need/i.test(location.hash || '')) setTimeout(function () { open(/help/i.test(location.hash) ? 'help' : /board/i.test(location.hash) ? 'board' : 'need'); }, 700); }
+  function fromLink() {
+    var fin = /^#connector-finish=([\w-]+)\.([\w-]+)$/.exec(location.hash || ''); if (fin) return setTimeout(function () { finish(fin[1], fin[2]); }, 700);
+    if (/connector|need/i.test(location.hash || '')) setTimeout(function () { open(/help/i.test(location.hash) ? 'help' : /board/i.test(location.hash) ? 'board' : 'need'); }, 700); }
   function boot() {
     var n = 0, iv = setInterval(function () { if (addHome() || ++n > 60) clearInterval(iv); }, 800);
     fromLink();

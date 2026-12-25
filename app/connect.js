@@ -120,7 +120,7 @@
     if (active && active.btn === btn) { stopActive(); return; }
     stopActive();
     var rec = new SR(), base = field.value, finals = [];
-    rec.lang = navigator.language || 'en-US'; rec.continuous = true; rec.interimResults = true;
+    rec.lang = window.ccMicLang || navigator.language || 'en-US'; /* ccMicLang: language chosen in the Member Connector form */ rec.continuous = true; rec.interimResults = true;
     // Android Chrome repeats the whole sentence so far in each new result ("Hi", "Hi how", "Hi how are"...).
     // Keep one copy: a new piece that starts with (or is part of) the last one replaces it instead of being added.
     function norm(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
