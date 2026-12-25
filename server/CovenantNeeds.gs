@@ -1,13 +1,13 @@
 /******************************************************************************
- * COVENANT MEMBER CONNECTOR v2.0 (2026-12-25) — ADDITIVE. Nothing else is edited:
+ * COVENANT MEMBER CONNECTOR v3.0 (2026-12-25) — ADDITIVE. Nothing else is edited:
  * adds its own names to CCX.BRIDGE. Must stay AFTER CovenantConnect.gs and
  * CovenantPrefs.gs in the Apps Script file list (it uses ccxSheet_, ccxTeamOk_,
  * ccxHasCrisis_, cvpCount_, getRootFolder_ and GMAIL_ADDRESS from those files).
  *
  * "I have a need"   -> needSubmit   -> sheet "Covenant — Needs" (PRIVATE: team only)
  * "I want to help"  -> helperSubmit -> sheet "Covenant — Helpers" (PRIVATE: team only)
- * Public board      -> needsBoard   -> counts by type only. No names, places, amounts
- *                      or stories ever leave the sheet.
+ * Public board      -> needsBoard   -> counts by type, plus (only when the member said yes) a line with a
+ *                      random screen name, age, town, type and amount. Never a name, contact or story.
  * Team page         -> teamNeeds / teamNeedUpdate (TEAM_PIN), plus teamHelpers.
  * Proof photos go to Drive folder "Covenant — Needs Proof" inside the app's root folder.
  * v2.0: MEMBERS ONLY TO ASK. The form can be filled out first; at Send the person joins or signs in.
@@ -20,6 +20,12 @@
  *   - Once a day the team gets one summary of what is waiting on them.
  *   - Runs on the existing 5-minute covenantReplySweep timer (no new timer or permission).
  *   - Script property NEED_UPDATES = OFF pauses the daily member emails.
+ * v3.0: SCREEN NAMES + VERIFY BEFORE HELP.
+ *   - Board lines show a random screen name (like "Lily-4821"), age, location, amount and currency.
+ *     Age comes from the date of birth on the member's account; under 18 shows only "Under 18".
+ *   - Nobody can be approved, assigned or helped until the team has checked identity, location and the
+ *     bill / proof of need. "Met" also needs proof the money went to the need (paid to provider or receipt).
+ *   - Checks are saved as "yes + date". ID pictures are not collected or stored by the app.
  * Biblical guardrails built in: real need measured (Acts 4:35), handled by appointed
  * people (Acts 6:3), family/church/programs first (1 Tim 5:4,8), work part of the plan
  * (2 Thess 3:10), honest records (2 Cor 8:21). Pay the provider, not cash, when possible.
@@ -32,7 +38,8 @@ var CCN = {
     'Currency', 'Amount', 'Amount in US$ (their estimate)', 'Due by', 'Grows if unpaid?', 'How it grows', 'People in household',
     'Monthly income', 'Work / job', 'Already asked (family, church, programs)', 'Skills / work they can do', 'Prayer request',
     'Proof (bill/invoice photo)', 'Who to pay (provider)', 'Signed in', 'Status', 'Amount met', 'Team notes', 'Last updated',
-    'Assigned to', 'Last emailed', 'Emails sent', 'Daily emails', 'Status since'],
+    'Assigned to', 'Last emailed', 'Emails sent', 'Daily emails', 'Status since',
+    'Show on board', 'Identity checked', 'Location checked', 'Need checked (bill)', 'Money went to the need'],
   HELP_HEAD: ['Submitted', 'Name', 'Email', 'Phone / WhatsApp', 'Country', 'City / State', 'How I can help', 'Types of need I can help with',
     'Skills / job leads / connections', 'Notes', 'Signed in', 'Status', 'Team notes'],
   TYPES: ['Medical', 'Rent / housing', 'Food', 'Utilities', 'School fees', 'Transport', 'Loan / debt', 'Funeral', 'Work / income', 'Other'],
@@ -98,7 +105,8 @@ function needSubmit(f, proof) {
     sh.appendRow([ref, new Date(), name, email, phone, ccnStr_(f.country, 60), ccnStr_(f.city, 80), ccnType_(f.type), ccnStr_(f.what, 1500),
       ccnStr_(f.currency, 12).toUpperCase(), ccnNum_(f.amount), ccnNum_(f.usd), ccnStr_(f.due, 20), ccnStr_(f.grows, 10), ccnStr_(f.growsHow, 300),
       ccnNum_(f.household), ccnStr_(f.income, 80), ccnStr_(f.job, 200), ccnStr_(f.asked, 800), ccnStr_(f.skills, 500), ccnStr_(f.prayer, 1000),
-      proofUrl, ccnStr_(f.payee, 300), s ? 'yes' : 'no', status, '', '', new Date(), '', '', 0, 'on', new Date()].map(ccnCell_));
+      proofUrl, ccnStr_(f.payee, 300), s ? 'yes' : 'no', status, '', '', new Date(), '', '', 0, 'on', new Date(),
+      f.showBoard === true ? 'yes' : 'no', '', '', '', ''].map(ccnCell_));
   } finally { lock.releaseLock(); }
   CacheService.getScriptCache().remove('ccn:board');
   if (status !== CCN.HOLD) ccnAlertTeam_(ref, name, email, phone, !!s, f, crisis);
@@ -118,8 +126,29 @@ function ccnAlertTeam_(ref, name, email, phone, signed, f, crisis) {
 function myNeeds() {
   var s = ccxSession_(arguments).s; if (!s) throw new Error('Please sign in again.');
   var v = ccnNeeds_().getDataRange().getValues(), out = [];
-  for (var i = 1; i < v.length; i++) if (ccxNorm_(v[i][3]) === ccxNorm_(s.e)) out.push({ ref: v[i][0], type: ccnType_(v[i][7]), status: ccnLabel_(v[i][24]), at: v[i][1] instanceof Date ? v[i][1].toISOString() : '' });
+  for (var i = 1; i < v.length; i++) if (ccxNorm_(v[i][3]) === ccxNorm_(s.e)) out.push({ ref: v[i][0], type: ccnType_(v[i][7]), status: ccnLabel_(v[i][24]), screen: ccnScreen_(v[i][0]), shown: v[i][33] === 'yes', missing: ccnMissing_(v[i]), at: v[i][1] instanceof Date ? v[i][1].toISOString() : '' });
   return { success: true, needs: out.reverse().slice(0, 20) };
+}
+
+/* ======================= screen names + checks (v3.0) ===================== */
+var CCN_WORDS = ['Lily', 'Cedar', 'Olive', 'Sparrow', 'Dove', 'Vine', 'Palm', 'River', 'Rose', 'Fig', 'Wheat', 'Lamp', 'Myrrh', 'Cypress', 'Almond', 'Honey', 'Star', 'Spring', 'Harp', 'Eagle'];
+/** Same request always gets the same screen name; it cannot be turned back into a person or a reference. */
+function ccnScreen_(ref) {
+  var h = ccxSig_('screen:' + ref), n = 0; for (var i = 0; i < h.length; i++) n = (n * 31 + h.charCodeAt(i)) % 1000003;
+  return CCN_WORDS[n % CCN_WORDS.length] + '-' + (1000 + Math.floor(n / 20) % 9000);
+}
+/** What still has to be checked before this person can be helped. */
+function ccnMissing_(row) {
+  var m = []; if (!row[34]) m.push('identity'); if (!row[35]) m.push('location'); if (!row[36]) m.push('bill or proof of the need'); return m;
+}
+function ccnAge_(d) {
+  if (!(d instanceof Date)) { var q = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); if (!q) return ''; d = new Date(+q[1], q[2] - 1, +q[3], 12); }
+  var t = new Date(), a = t.getFullYear() - d.getFullYear(); if (t.getMonth() < d.getMonth() || (t.getMonth() === d.getMonth() && t.getDate() < d.getDate())) a--;
+  return a < 0 || a > 120 ? '' : a < 18 ? 'Under 18' : String(a);
+}
+/** Town / state and country only: anything with a number in it (street, unit, ZIP) is left out. */
+function ccnPlace_(city, country) {
+  return [city, country].map(function (x) { return String(x || '').split(',').map(function (y) { return y.replace(/\s*\b\d{4,}(-\d+)?\s*$/, '').trim(); }).filter(function (y) { return y && !/[\d@]/.test(y); }).join(', '); }).filter(String).join(', ').slice(0, 80);
 }
 
 /* ======================= status emails (automatic) ======================= */
@@ -137,9 +166,9 @@ var CCN_VERSES = [
   ['Bear ye one another\u2019s burdens, and so fulfil the law of Christ.', 'Galatians 6:2']
 ];
 var CCN_CHANGE = {
-  'New': ['We received your need', 'Your request reached the Community Covenant team. It is waiting for review, and it is on our prayer list. You will hear from us once a day while it is open.'],
-  'Reviewing': ['Your need is being reviewed', 'Someone on our team is reading your request now. We may write to you if we need the bill or one more detail.'],
-  'Verified': ['Your need is approved', 'The team reviewed and approved your request. We are now searching for someone who can help.'],
+  'New': ['We received your need', 'Your request reached the Community Covenant team. It is waiting for review, and it is on our prayer list. Before any help can be given, we check three things: who you are, where you live, and the bill or other proof of the need. We will write to you to set that up. Please do not email pictures of your ID. You will hear from us once a day while it is open.'],
+  'Reviewing': ['Your need is being reviewed', 'Someone on our team is reading your request now. We still need to check who you are, where you live, and the bill or other proof of the need. Please do not email pictures of your ID; we will tell you how we do it.'],
+  'Verified': ['Your need is approved', 'The team checked your identity, location and need, and approved your request. We are now searching for someone who can help. When help comes, we pay the provider directly when possible, or ask you for the receipt.'],
   'Assigned': ['Your need has been assigned', 'Someone has taken on your request. The team is working with them, and we will tell you as soon as there is news.'],
   'Partly met': ['Part of your need has been met', 'Part of your request has been taken care of. We are still searching for the rest.'],
   'Met': ['Your need has been met', 'Your request has been marked as met. We thank God, and we thank the person who helped. If anything is still missing, reply to this email and tell us.'],
@@ -254,11 +283,12 @@ function helperSubmit(f) {
   return { success: true };
 }
 
-/** Public board: counts by type only. No names, places, amounts or stories. Cached 5 minutes. */
+/** Public board: counts by type, plus lines (screen name, age, town, type, amount) for members who said yes. Cached 5 minutes. */
 function needsBoard() {
   var c = CacheService.getScriptCache(), hit = c.get('ccn:board');
   if (hit) return JSON.parse(hit);
-  var v = ccnNeeds_().getDataRange().getValues(), by = {}, placed = 0, met = 0, progress = 0, recent = [];
+  var v = ccnNeeds_().getDataRange().getValues(), by = {}, placed = 0, met = 0, progress = 0, recent = [], lines = [], dob = {};
+  if (v.some(function (r, i) { return i && r[33] === 'yes'; })) getOrCreateUsersSheet_().getDataRange().getValues().forEach(function (u, i) { if (i && u[19] && ccxIsVer_(u[5])) dob[ccxNorm_(u[0])] = u[19]; });
   CCN.TYPES.forEach(function (t) { by[t] = { placed: 0, met: 0 }; });
   for (var i = 1; i < v.length; i++) {
     var st = String(v[i][24] || 'New'); if (st === 'Closed' || st === CCN.HOLD) continue;
@@ -266,9 +296,12 @@ function needsBoard() {
     if (st === 'Met') { met++; by[t].met++; } else if (st === 'Partly met' || st === 'Verified' || st === 'Assigned') progress++;
     var when = v[i][27] instanceof Date ? v[i][27] : (v[i][1] instanceof Date ? v[i][1] : null);
     recent.push({ type: t, met: st === 'Met', at: when ? when.toISOString() : '' });
+    if (v[i][33] === 'yes' && st !== 'URGENT') lines.push({ name: ccnScreen_(v[i][0]), age: ccnAge_(dob[ccxNorm_(v[i][3])]), place: ccnPlace_(v[i][6], v[i][5]), type: t,
+      cur: String(v[i][9] || ''), amount: Number(v[i][10]) || 0, got: Number(v[i][25]) || 0, usd: Number(v[i][11]) || 0, checked: !ccnMissing_(v[i]).length,
+      status: st === 'Met' ? 'Met' : st === 'Partly met' ? 'Partly met' : (st === 'Verified' || st === 'Assigned') ? 'In progress' : 'Placed' });
   }
   recent.sort(function (a, b) { return a.at < b.at ? 1 : -1; });
-  var out = { success: true, placed: placed, met: met, inProgress: progress, byType: by, recent: recent.slice(0, 12), types: CCN.TYPES };
+  var out = { success: true, placed: placed, met: met, inProgress: progress, byType: by, recent: recent.slice(0, 12), lines: lines.reverse().slice(0, 40), types: CCN.TYPES };
   c.put('ccn:board', JSON.stringify(out), 300);
   return out;
 }
@@ -282,13 +315,14 @@ function teamNeeds(pin) {
     r.matches = hv.slice(1).filter(function (h) { // helpers who offered more than prayer, for this type of need (or any type)
       return h[1] && /[^,\s]/.test(String(h[6]).replace(/Pray/, '')) && (!String(h[7]).trim() || String(h[7]).split(', ').indexOf(ty) !== -1);
     }).map(function (h) { return { name: String(h[1]), email: String(h[2]), ways: String(h[6]) }; }).slice(0, 25);
+    r.screen = ccnScreen_(v[i][0]);
     CCN.NEED_HEAD.forEach(function (h, j) { var x = v[i][j]; r[h] = x instanceof Date ? x.toISOString() : String(x == null ? '' : x); });
     out.push(r);
   }
   out.reverse();
   return { success: true, needs: out.slice(0, 300), statuses: CCN.STATUS };
 }
-function teamNeedUpdate(pin, ref, status, amountMet, note, helper, personal) {
+function teamNeedUpdate(pin, ref, status, amountMet, note, helper, personal, checks) {
   ccxTeamOk_(pin);
   ref = ccnStr_(ref, 30); status = ccnStr_(status, 20); helper = ccnStr_(helper, 160); personal = ccnStr_(personal, 800);
   if (CCN.STATUS.indexOf(status) === -1 && status !== 'URGENT') return { success: false, message: 'Pick a status.' };
@@ -297,6 +331,15 @@ function teamNeedUpdate(pin, ref, status, amountMet, note, helper, personal) {
   var cur = sh.getRange(row, 1, 1, CCN.NEED_HEAD.length).getValues()[0], old = String(cur[24]);
   if (old === CCN.HOLD && status !== 'Closed') return { success: false, message: 'This person has not confirmed their email yet. It moves to New by itself once they do.' };
   if (status === 'Assigned' && !helper && !cur[28]) return { success: false, message: 'Pick or type who is helping.' };
+  checks = checks || {};
+  ['id', 'place', 'need', 'spent'].forEach(function (k, j) { // yes keeps the first date; unticking clears it
+    if (checks[k] === undefined) return; var was = cur[34 + j], now = checks[k] ? (was || 'yes ' + ccxToday_()) : '';
+    if (String(was) !== String(now)) { cur[34 + j] = now; sh.getRange(row, 35 + j).setValue(now); }
+  });
+  var miss = ccnMissing_(cur), msg = '';
+  if (status !== old && /^(Verified|Assigned|Partly met|Met)$/.test(status) && miss.length) msg = 'Not yet: first check their ' + miss.join(', ') + ', and tick each box.';
+  else if (status !== old && status === 'Met' && !cur[37]) msg = 'Not yet: tick "Money went to the need" after you pay the provider or see the receipt.';
+  if (msg) { CacheService.getScriptCache().remove('ccn:board'); return { success: false, checksSaved: true, message: msg }; }
   if (status !== old) { sh.getRange(row, 25).setValue(status); sh.getRange(row, 33).setValue(new Date()); }
   if (helper) sh.getRange(row, 29).setValue(ccnCell_(helper));
   if (amountMet !== '' && amountMet != null) sh.getRange(row, 26).setValue(ccnNum_(amountMet));
