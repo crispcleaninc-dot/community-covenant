@@ -106,12 +106,12 @@ function needWords(lang, keys) {
   lang = ccnLang_(lang); if (lang === 'en' || !Array.isArray(keys) || keys.length > 220) return { success: false };
   keys = keys.map(function (k) { return ccnStr_(k, 600); }); if (keys.join('').length > 16000) return { success: false };
   var c = CacheService.getScriptCache(), id = 'ccnw:' + lang + ':' + ccxHash_(keys.join('\n')), hit = c.get(id); if (hit) return { success: true, words: JSON.parse(hit) };
-  if (cvpCount_('ccnw:all', 3600) > 60) return { success: false };
+  if (cvpCount_('ccnw:all', 3600) > 600) return { success: false };
   var out = [];
   try {
     for (var i = 0; i < keys.length; i += 20) { // 20 phrases a time, one per line; if the lines do not match up, one by one
       var part = keys.slice(i, i + 20), t = String(LanguageApp.translate(part.join('\n'), 'en', lang)).split('\n').map(function (x) { return x.trim(); });
-      if (t.length !== part.length || t.some(function (x) { return !x; })) t = part.map(function (p) { return LanguageApp.translate(p, 'en', lang) || p; });
+      if (t.length !== part.length || t.some(function (x) { return !x; })) t = part.map(function (p, n) { if (n) Utilities.sleep(80); try { return LanguageApp.translate(p, 'en', lang) || p; } catch (x) { Utilities.sleep(1200); return LanguageApp.translate(p, 'en', lang) || p; } });
       out = out.concat(t);
     }
   } catch (e) { console.error('needWords ' + lang + ': ' + e); return { success: false }; }
