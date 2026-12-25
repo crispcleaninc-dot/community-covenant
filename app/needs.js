@@ -103,7 +103,7 @@
   }
 
   /* ---------- the sheet ---------- */
-  var tab = 'need', board = null, sent = {};
+  var tab = 'need', board = null, sent = {}, touched = false; /* touched: a blank form that was only opened must never erase saved answers */
   function chips(id, list, multi) {
     return '<div class="chips" id="' + id + '" data-multi="' + (multi ? 1 : 0) + '">' + list.map(function (t) { return '<button type="button" data-v="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
   }
@@ -344,7 +344,7 @@
     var body = $('mcBody'); if (!body) return;
     Array.prototype.forEach.call(document.querySelectorAll('#mcSheet .tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tab); });
     body.innerHTML = tab === 'need' ? needForm() : tab === 'help' ? helpForm() : boardView();
-    wireChips(body); sent[tab] = false; draftRestore();
+    wireChips(body); sent[tab] = false; touched = false; draftRestore();
     if (tab === 'need') { $('mnGo').addEventListener('click', sendNeed); mine(); }
     if (tab === 'help') $('mhGo').addEventListener('click', sendHelp);
     if (tab === 'board') { paintBoard(); loadBoard(); }
@@ -359,10 +359,10 @@
         '<div id="mcBody"></div></div>';
       document.body.appendChild(sh);
       $('mcClose').addEventListener('click', close);
-      var keep = function () { if (!sent[tab]) draftSave(); };
-      sh.addEventListener('input', function () { sent[tab] = false; keep(); });
+      var keep = function () { if (touched && !sent[tab]) draftSave(); };
+      sh.addEventListener('input', function () { touched = true; sent[tab] = false; keep(); });
       sh.addEventListener('change', keep);
-      sh.addEventListener('click', function (e) { if (e.target.closest('.chips button')) { sent[tab] = false; setTimeout(keep, 0); } });
+      sh.addEventListener('click', function (e) { if (e.target.closest('.chips button')) { touched = true; sent[tab] = false; setTimeout(keep, 0); } });
       window.addEventListener('pagehide', function () { if (sh.classList.contains('on')) keep(); });
       window.addEventListener('popstate', function () { if (sh.classList.contains('on')) hide(); });
       sh.querySelector('.tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { tab = b.getAttribute('data-t'); paint(); sh.scrollTop = 0; } });
