@@ -8,7 +8,8 @@
  *  - Needs board     : PUBLIC counts by type only (Medical, Rent, Food, ...): placed vs met. No names, places, amounts or stories.
  *  - Ticker          : a one-line scrolling board on the home screen ("Needs placed 12 · Needs met 5 · Medical · Rent ...").
  * Biblical frame shown in the sheet: Acts 4:35, Acts 6:3, 1 Tim 5:4,8, 2 Thess 3:10, 2 Cor 8:21, Psalm 121:1-2.
- * Server: server/CovenantNeeds.gs (needSubmit, helperSubmit, needsBoard). Opens from the home screen and #connector link. */
+ * v2 (Dec 25 2026): fill out the need first; at Send the person joins (free) or signs in. Status emails follow automatically.
+ * Server: server/CovenantNeeds.gs (needSubmit, helperSubmit, needsBoard, myNeeds). Opens from the home screen and #connector link. */
 (function () {
   'use strict';
   var TYPES = ['Medical', 'Rent / housing', 'Food', 'Utilities', 'School fees', 'Transport', 'Loan / debt', 'Funeral', 'Work / income', 'Other'];
@@ -60,6 +61,10 @@
     '#mcSheet td,#mcSheet th{padding:8px 6px;border-bottom:1px solid #eadfca;text-align:left}' +
     '#mcSheet th{color:#3d2b56;font-size:.78em;letter-spacing:1px;text-transform:uppercase}' +
     '#mcSheet ul.how{padding-left:18px;margin:6px 0 0;line-height:1.5;font-size:.92em}' +
+    '#mcSheet .join{background:#f6efe2;border:1px solid #d9c9a8;border-radius:14px;padding:14px;font-weight:400}' +
+    '#mcSheet .join h4{margin:0 0 6px;font-size:1.15em;color:#3d2b56}#mcSheet .join p{margin:6px 0;line-height:1.45}#mcSheet #mjMsg{font-weight:700;margin-top:10px}' +
+    '#mcSheet input[type=password]{width:100%;box-sizing:border-box;border:1px solid #e0d4bd;border-radius:12px;padding:11px;font:inherit;font-size:16px;background:#fff;color:#2a2030}' +
+    '#mcSheet .lnk{background:none;border:0;padding:8px 0;font:inherit;font-weight:700;color:#7a5a1f;text-decoration:underline;cursor:pointer}' +
     '#mcSheet .warn{background:#fdecea;border:1px solid #f1b8b0;border-radius:12px;padding:10px;margin-top:10px;font-size:.9em;color:#7a2418}' +
     '#mcTicker{margin:14px 0 0;max-width:520px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);overflow:hidden;cursor:pointer}' +
     '#mcTicker .lab{font-size:.68em;letter-spacing:2px;text-transform:uppercase;color:#f1d999;font-weight:700;padding:8px 12px 0}' +
@@ -78,7 +83,7 @@
     var body = $('mcBody'); if (!body || (tab !== 'need' && tab !== 'help')) return;
     var d = { at: Date.now(), f: {}, c: {} }, any = false;
     Array.prototype.forEach.call(body.querySelectorAll('input[id],textarea[id],select[id]'), function (e) {
-      if (e.type === 'file') return;
+      if (e.type === 'file' || e.type === 'password' || /^mj/.test(e.id)) return; /* never keep passwords or sign-up details */
       if (e.type === 'checkbox') { d.f[e.id] = e.checked; if (e.checked) any = true; return; }
       d.f[e.id] = e.value; if (String(e.value).trim()) any = true;
     });
@@ -118,9 +123,9 @@
       '<div><label for="' + pfx + 'City">City / State / County</label><input type="text" id="' + pfx + 'City"></div></div>';
   }
   function needForm() {
-    return '<div class="card"><h3>I have a need</h3>' +
+    return '<div id="mnMine"></div><div class="card"><h3>I have a need</h3>' +
       '<div class="hint">Tell us exactly what is needed so we can pray, look for help where you live, and, when we can, pay the bill straight to the provider. Only the Community Covenant team sees these answers. The public board shows only the <i>type</i> of need, never your name or story.</div>' +
-      '<div class="hint" style="margin-top:8px"><b>You do not need to join or sign in.</b> Your answers stay on this phone while you type, so you can leave and come back.</div>' +
+      '<div class="hint" style="margin-top:8px"><b>Fill this out first.</b> When you press Send, you will join Community Covenant (free) or sign in, so we can email you a status update every day. Your answers stay on this phone while you type, so you can leave and come back.</div>' +
       contactFields('mn') +
       '<label>What kind of need?</label>' + chips('mnType', TYPES, false) +
       '<label for="mnWhat">What exactly is needed?</label><textarea id="mnWhat" placeholder="Example: my mum needs treatment for kidney stones at the county hospital"></textarea>' +
@@ -199,22 +204,95 @@
       asked: v('mnAsked'), skills: v('mnSkills'), payee: v('mnPayee'), prayer: v('mnPrayer'), agree: !!($('mnAgree') && $('mnAgree').checked)
     };
     if (!f.name) { out.textContent = 'Please add your name.'; return; }
-    if (!f.email && !f.phone) { out.textContent = 'Please add an email or a phone / WhatsApp number so the team can reach you.'; return; }
+    if (user() && user().email) f.email = user().email;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email)) { out.textContent = 'Please add your email. Your status updates are sent there.'; return; }
     if (!f.what) { out.textContent = 'Please tell us what is needed.'; return; }
     if (!f.agree) { out.textContent = 'Please check the box to agree to how the Member Connector works.'; return; }
     var btn = $('mnGo'); btn.disabled = true; out.textContent = 'Sending\u2026';
-    shrink(($('mnProof').files || [])[0], function (proof) {
-      run('needSubmit', [f, proof], function (r) {
-        btn.disabled = false;
-        if (r && r.success) {
-          draftClear('need'); sent.need = true;
-          out.innerHTML = 'Received. Your reference is <b>' + esc(r.ref) + '</b>. The team will pray, review your need and reach out. ' +
-            'For prayer with the whole community right away, post a prayer request in <a href="' + GROUP_URL + '" target="_blank" rel="noopener">Faith and Findings Forum</a> (leave out private details).' +
-            (r.crisis ? '<div class="warn">You are not alone. If you are thinking about ending your life or are in danger, call or text 988 (US) or your local emergency number right now. A person from our team is being told.</div>' : '');
-          loadBoard();
-        } else out.textContent = (r && r.message) || 'Could not send. Please try again.';
-      });
+    shrink(($('mnProof').files || [])[0], function (proof) { post(f, proof); });
+  }
+  /* ---------- send; join or sign in at the end ---------- */
+  function post(f, proof) {
+    var out = $('mnOut'), btn = $('mnGo'), u = user(), args = [f, proof]; if (!out) return;
+    if (u && u.token) args.push(u.token);
+    out.textContent = 'Sending\u2026'; btn.disabled = true;
+    run('needSubmit', args, function (r) {
+      btn.disabled = false; btn.style.display = '';
+      if (r && r.success) {
+        draftClear('need'); sent.need = true; btn.style.display = 'none';
+        if (r.held) out.innerHTML = '<div class="join"><h4>One last step: check your email</h4><p>We saved your need. Your reference is <b>' + esc(r.ref) + '</b>.</p><p>Open the email we just sent to <b>' + esc(f.email) + '</b> and tap <b>Verify Email</b>. Your need then goes to the team by itself. You do not have to fill this out again.</p><p>No email? Check spam, or <button type="button" class="lnk" id="mjResend">send it again</button>.</p><div id="mjMsg" role="status"></div></div>';
+        else out.innerHTML = 'Received. Your reference is <b>' + esc(r.ref) + '</b>. The team will review it and pray. ' + (r.crisis ? '' : 'We will email <b>' + esc(f.email) + '</b> every day with the status until it is met. ') +
+          'For prayer with the whole community right away, post a prayer request in <a href="' + GROUP_URL + '" target="_blank" rel="noopener">Faith and Findings Forum</a> (leave out private details).' +
+          (r.crisis ? '<div class="warn">You are not alone. If you are thinking about ending your life or are in danger, call or text 988 (US) or your local emergency number right now. A person from our team is being told.</div>' : '');
+        if ($('mjResend')) $('mjResend').addEventListener('click', function () { resend(f.email); });
+        loadBoard(); mine(); return;
+      }
+      if (r && (r.need === 'join' || r.need === 'login')) return gate(r.need, f, proof, r.message);
+      out.textContent = (r && r.message) || 'Could not send. Your answers are saved on this phone. Please try again.';
+    }, function (e) {
+      btn.disabled = false; var m = String((e && e.message) || e);
+      if (/sign in again/i.test(m)) return gate('login', f, proof, 'Please sign in again to send your need.');
+      out.textContent = m + ' Your answers are saved on this phone.';
     });
+  }
+  function say(t) { var m = $('mjMsg'); if (m) m.textContent = t; }
+  function resend(email) { say('Sending\u2026'); run('resendVerification', [email], function (r) { say((r && r.message) || 'Please try again.'); }); }
+  function ageGroup(d) {
+    var b = new Date(d + 'T12:00:00'), t = new Date(); if (isNaN(b) || b > t) return null;
+    var a = t.getFullYear() - b.getFullYear(); if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) a--;
+    return a < 12 ? 'Under 12' : a < 18 ? 'Teen (13-17)' : a < 28 ? 'Young Adult (18-27)' : a < 61 ? 'Adult (28-60)' : 'Senior (60+)'; /* same groups as the main sign-up page */
+  }
+  function gate(kind, f, proof, msg) {
+    var out = $('mnOut'), join = kind === 'join', full = $('fullDisclosures'); $('mnGo').style.display = 'none';
+    out.innerHTML = '<div class="join"><h4>' + (join ? 'Join to send your need' : 'Sign in to send your need') + '</h4><p>' + esc(msg || '') + '</p>' +
+      '<p class="hint">Email: <b>' + esc(f.email) + '</b> <button type="button" class="lnk" id="mjEdit">change</button></p>' +
+      (join ? '<label for="mjDob">Date of birth</label><input type="date" id="mjDob">' : '') +
+      '<label for="mjPw">' + (join ? 'Make a password (8 or more characters)' : 'Password') + '</label><input type="password" id="mjPw" autocomplete="' + (join ? 'new' : 'current') + '-password">' +
+      '<button type="button" class="lnk" id="mjShow">Show password</button>' +
+      (join ? '<label class="agree"><input type="checkbox" id="mjAgree"><span>I have read and agree to the Privacy Notice and Terms of Service. I will get an email about my request each day while it is open, and I can stop the daily ones any time.</span></label>' +
+        '<details class="hint"><summary>Read the Privacy Notice &amp; Terms</summary>' + (full ? full.innerHTML : '') + '</details>' : '') +
+      '<button type="button" class="go" id="mjGo">' + (join ? 'Join and send my need' : 'Sign in and send my need') + '</button><div id="mjMsg" role="status"></div>' +
+      '<p class="hint">' + (join ? 'Already a member? <button type="button" class="lnk" id="mjSwap">Sign in</button>' : '<button type="button" class="lnk" id="mjForgot">Forgot password?</button>') + '</p></div>';
+    $('mjEdit').addEventListener('click', function () { out.innerHTML = ''; $('mnGo').style.display = ''; var e = $('mnEmail'); e.focus(); e.scrollIntoView({ block: 'center' }); });
+    $('mjShow').addEventListener('click', function () { var p = $('mjPw'), h = p.type === 'password'; p.type = h ? 'text' : 'password'; this.textContent = h ? 'Hide password' : 'Show password'; });
+    if ($('mjSwap')) $('mjSwap').addEventListener('click', function () { gate('login', f, proof, 'Sign in with the email you joined with.'); });
+    if ($('mjForgot')) $('mjForgot').addEventListener('click', function () { say('Sending\u2026'); run('requestPasswordReset', [f.email], function (r) { say((r && r.message) || 'Please try again.'); }); });
+    $('mjGo').addEventListener('click', function () {
+      var b = this, pw = $('mjPw').value, fail = function (m) { b.disabled = false; say(m); };
+      if (join) {
+        var dob = $('mjDob').value, g = dob && ageGroup(dob);
+        if (!g) return say('Please add your date of birth.');
+        if (pw.length < 8) return say('Your password needs 8 or more characters.');
+        if (!$('mjAgree').checked) return say('Please check the box to agree.');
+        b.disabled = true; say('Creating your account. Please stay on this page\u2026');
+        run('registerUser', [f.email, pw, f.name, dob, g, 'No', '', '', '', { browser: navigator.userAgent, timestamp: new Date().toISOString() }], function (r) {
+          if (r && r.success) return post(f, proof);
+          if (r && r.isDuplicate) return gate('login', f, proof, 'You already have an account with this email. Sign in to send your need.');
+          fail((r && r.message) || 'Could not create your account. Please try again.');
+        }, function (e) { fail(String((e && e.message) || e)); });
+      } else {
+        if (!pw) return say('Please type your password.');
+        b.disabled = true; say('Signing you in\u2026');
+        run('loginUser', [f.email, pw], function (r) {
+          if (r && r.success) { signedIn(r); f.email = r.email || f.email; return post(f, proof); }
+          if (r && r.unverified) return post(f, proof); /* joined but not confirmed yet: hold the need for them */
+          fail((r && r.message) || 'Could not sign you in. Please try again.');
+        }, function (e) { fail(String((e && e.message) || e)); });
+      }
+    });
+    out.scrollIntoView({ block: 'start' });
+  }
+  function signedIn(res) { /* same steps as the main log in, behind this sheet */
+    currentUser = res;
+    [function () { switchPage('appPage'); }, function () { $('entryDate').valueAsDate = new Date(); }, function () { loadProfile(); }, function () { renderDay(); }, function () { renderCorner(); }, function () { renderWorkoutOfDay(); }, function () { loadMusic(); }]
+      .forEach(function (fn) { try { fn(); } catch (e) {} });
+  }
+  function mine() { /* a member's own requests and where each one stands */
+    var u = user(), box = $('mnMine'); if (!box || !u || !u.token) return;
+    run('myNeeds', [u.token], function (r) {
+      var n = (r && r.needs) || [], b = $('mnMine'); if (!b || !n.length) return;
+      b.innerHTML = '<div class="card"><h3>My requests</h3><table><tr><th>Request</th><th>Status</th></tr>' + n.map(function (x) { return '<tr><td>' + esc(x.type) + '<br><span class="hint">' + esc(x.ref) + '</span></td><td>' + esc(x.status) + '</td></tr>'; }).join('') + '</table></div>';
+    }, function () {});
   }
   function sendHelp() {
     var out = $('mhOut'), f = { name: v('mhName'), email: v('mhEmail'), phone: v('mhPhone'), country: v('mhCountry'), city: v('mhCity'), ways: picked('mhWays'), types: picked('mhTypes'), skills: v('mhSkills'), notes: v('mhNotes') };
@@ -232,7 +310,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#mcSheet .tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tab); });
     body.innerHTML = tab === 'need' ? needForm() : tab === 'help' ? helpForm() : boardView();
     wireChips(body); sent[tab] = false; draftRestore();
-    if (tab === 'need') $('mnGo').addEventListener('click', sendNeed);
+    if (tab === 'need') { $('mnGo').addEventListener('click', sendNeed); mine(); }
     if (tab === 'help') $('mhGo').addEventListener('click', sendHelp);
     if (tab === 'board') { paintBoard(); loadBoard(); }
   }
