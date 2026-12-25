@@ -26,6 +26,13 @@
  *   - Nobody can be approved, assigned or helped until the team has checked identity, location and the
  *     bill / proof of need. "Met" also needs proof the money went to the need (paid to provider or receipt).
  *   - Checks are saved as "yes + date". ID pictures are not collected or stored by the app.
+ * v4.0: PEOPLE FROM ANY COUNTRY.
+ *   - needWords translates the form's wording (LanguageApp, free). What a person writes in another language is
+ *     translated to English in its own column; their own words are never changed. Status emails go out in their
+ *     language with the English under it. Crisis words are looked for in both the original and the English.
+ *   - Voice message (up to 1 minute) saved privately in the Needs Proof folder. A computer has not listened to it: the team must.
+ *   - teamNeedAdd: the team fills out a request for someone; that person gets a link to join, and it is released
+ *     when they confirm their email, the same as any other request.
  * Biblical guardrails built in: real need measured (Acts 4:35), handled by appointed
  * people (Acts 6:3), family/church/programs first (1 Tim 5:4,8), work part of the plan
  * (2 Thess 3:10), honest records (2 Cor 8:21). Pay the provider, not cash, when possible.
@@ -39,7 +46,9 @@ var CCN = {
     'Monthly income', 'Work / job', 'Already asked (family, church, programs)', 'Skills / work they can do', 'Prayer request',
     'Proof (bill/invoice photo)', 'Who to pay (provider)', 'Signed in', 'Status', 'Amount met', 'Team notes', 'Last updated',
     'Assigned to', 'Last emailed', 'Emails sent', 'Daily emails', 'Status since',
-    'Show on board', 'Identity checked', 'Location checked', 'Need checked (bill)', 'Money went to the need'],
+    'Show on board', 'Identity checked', 'Location checked', 'Need checked (bill)', 'Money went to the need',
+    'Language', 'In English (automatic)', 'Voice message', 'Filled out by'],
+  LANGS: ['en', 'sw', 'fr', 'es', 'pt', 'ht', 'ar', 'am', 'so', 'rw', 'lg', 'ln', 'yo', 'ig', 'ha', 'zu', 'sn', 'ny', 'hi', 'ur', 'tl', 'zh-CN'],
   HELP_HEAD: ['Submitted', 'Name', 'Email', 'Phone / WhatsApp', 'Country', 'City / State', 'How I can help', 'Types of need I can help with',
     'Skills / job leads / connections', 'Notes', 'Signed in', 'Status', 'Team notes'],
   TYPES: ['Medical', 'Rent / housing', 'Food', 'Utilities', 'School fees', 'Transport', 'Loan / debt', 'Funeral', 'Work / income', 'Other'],
@@ -47,7 +56,7 @@ var CCN = {
   HOLD: 'Awaiting sign-up',
   HELP_WAYS: ['Pray', 'Give money', 'Job leads / work', 'Skills / services', 'Connections / referrals', 'Visit or call']
 };
-if (typeof CCX !== 'undefined' && CCX.BRIDGE) ['needSubmit', 'helperSubmit', 'needsBoard', 'teamNeeds', 'teamNeedUpdate', 'teamHelpers', 'myNeeds'].forEach(function (n) { if (CCX.BRIDGE.indexOf(n) === -1) CCX.BRIDGE.push(n); });
+if (typeof CCX !== 'undefined' && CCX.BRIDGE) ['needSubmit', 'helperSubmit', 'needsBoard', 'teamNeeds', 'teamNeedUpdate', 'teamHelpers', 'myNeeds', 'needWords', 'needInvite', 'teamNeedAdd'].forEach(function (n) { if (CCX.BRIDGE.indexOf(n) === -1) CCX.BRIDGE.push(n); });
 
 function ccnNeeds_() {
   var sh = ccxSheet_(CCN.NEEDS, CCN.NEED_HEAD), n = CCN.NEED_HEAD.length;
@@ -75,18 +84,72 @@ function ccnSaveProof_(dataUrl, ref) {
   return ccnProofFolder_().createFile(blob).getUrl(); // stays private (not shared)
 }
 
+/** A short voice message. Only plain audio files are accepted; stays private. */
+function ccnSaveVoice_(dataUrl, ref) {
+  var m = /^data:(audio\/(webm|mp4|x-m4a|m4a|aac|mpeg|mp3|ogg|3gpp|amr|wav|x-wav));base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
+  if (!m || m[3].length > 3000000) return '';
+  var ext = { 'x-m4a': 'm4a', mp4: 'm4a', mpeg: 'mp3', '3gpp': '3gp', 'x-wav': 'wav' }[m[2]] || m[2];
+  return ccnProofFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(m[3]), m[1], ref + '-voice.' + ext)).getUrl();
+}
+
+/* ======================= languages (v4.0) ===================== */
+function ccnLang_(l) { l = String(l || ''); return CCN.LANGS.indexOf(l) !== -1 ? l : 'en'; }
+/** Translate, remembering the answer for 6 hours. If translation is down, the original text comes back. */
+function ccnTr_(text, from, to) {
+  text = String(text || ''); if (!text || from === to) return text;
+  var c = CacheService.getScriptCache(), k = 'ccntr:' + to + ':' + ccxHash_(from + '|' + text), hit = c.get(k); if (hit) return hit;
+  try { var out = LanguageApp.translate(text, from, to); if (out) { try { c.put(k, out, 21600); } catch (e) {} return out; } } catch (e) { console.error('translate ' + to + ': ' + e); }
+  return text;
+}
+/** The form's wording in another language. The page sends its own list of phrases and keeps the answer on the phone. */
+function needWords(lang, keys) {
+  lang = ccnLang_(lang); if (lang === 'en' || !Array.isArray(keys) || keys.length > 220) return { success: false };
+  keys = keys.map(function (k) { return ccnStr_(k, 600); }); if (keys.join('').length > 16000) return { success: false };
+  var c = CacheService.getScriptCache(), id = 'ccnw:' + lang + ':' + ccxHash_(keys.join('\n')), hit = c.get(id); if (hit) return { success: true, words: JSON.parse(hit) };
+  if (cvpCount_('ccnw:all', 3600) > 60) return { success: false };
+  var out = [];
+  try {
+    for (var i = 0; i < keys.length; i += 20) { // 20 phrases a time, one per line; if the lines do not match up, one by one
+      var part = keys.slice(i, i + 20), t = String(LanguageApp.translate(part.join('\n'), 'en', lang)).split('\n').map(function (x) { return x.trim(); });
+      if (t.length !== part.length || t.some(function (x) { return !x; })) t = part.map(function (p) { return LanguageApp.translate(p, 'en', lang) || p; });
+      out = out.concat(t);
+    }
+  } catch (e) { console.error('needWords ' + lang + ': ' + e); return { success: false }; }
+  if (out.join('|') === keys.join('|')) return { success: false };
+  try { c.put(id, JSON.stringify(out), 21600); } catch (e) {}
+  return { success: true, words: out };
+}
+/** What the person wrote, in English, for the team. '' when nothing needed translating. */
+function ccnEnglish_(f) {
+  var parts = [['Need', f.what], ['Prayer', f.prayer], ['Work', f.job], ['Skills', f.skills], ['Already asked', f.asked], ['How it grows', f.growsHow]], any = false;
+  var out = parts.map(function (p) {
+    var o = ccnStr_(p[1], 1500); if (!o) return ''; var e = ccnTr_(o, '', 'en'); // '' = work out the language by itself: people mix languages
+    if (e.toLowerCase().replace(/\W/g, '') !== o.toLowerCase().replace(/\W/g, '')) any = true; return p[0] + ': ' + e;
+  }).filter(String).join('\n');
+  return any ? out.slice(0, 5000) : '';
+}
+function ccnInviteSig_(ref) { return String(ccxSig_('finish:' + ref)).replace(/[^\w-]/g, ''); }
+/** Opens a request the team filled out, from the link in that person's email. */
+function needInvite(ref, sig) {
+  ref = ccnStr_(ref, 30); if (cvpPeek_('ccninv') > 200 || String(sig || '') !== ccnInviteSig_(ref)) { cvpCount_('ccninv', 3600); return { success: false }; }
+  var sh = ccnNeeds_(), r = ccnFind_(sh, ref); if (!r) return { success: false };
+  var row = sh.getRange(r, 1, 1, CCN.NEED_HEAD.length).getValues()[0]; if (row[24] !== CCN.HOLD) return { success: false };
+  return { success: true, name: String(row[2]), email: ccxNorm_(row[3]), lang: ccnLang_(row[38]) };
+}
+
 /** Member: declare a need. Signed in: goes to the team. Not signed in: they join or sign in first (see v2.0 notes). */
-function needSubmit(f, proof) {
+function needSubmit(f, proof, voice) {
   var sentTok = arguments.length && cvpIsTok_(arguments[arguments.length - 1]);
   var x = ccxSession_(arguments), a = x.args, s = x.s;
   if (sentTok && !s) throw new Error('Please sign in again.'); // the app renews the sign-in quietly and tries again
-  f = a[0] || {}; proof = a[1] || '';
+  f = a[0] || {}; proof = a[1] || ''; voice = typeof a[2] === 'string' ? a[2] : '';
+  if (!ccnStr_(f.what, 10) && /^data:audio\//.test(voice)) f.what = '(Voice message)';
   var email = s ? s.e : ccxNorm_(ccnStr_(f.email, 120)), phone = ccnStr_(f.phone, 40), name = ccnStr_(f.name, 80);
   if (!name) return { success: false, message: 'Please add your name so the team knows who to pray for.' };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { success: false, message: 'Please add your email. Your status updates are sent there.' };
   if (!ccnStr_(f.what, 10)) return { success: false, message: 'Please tell us what is needed.' };
   if (!f.agree) return { success: false, message: 'Please check the box to agree to how the Member Connector works.' };
-  var crisis = ccxHasCrisis_([f.what, f.prayer, f.asked].join(' ')), status = crisis ? 'URGENT' : 'New';
+  var english = ccnEnglish_(f), crisis = ccxHasCrisis_([f.what, f.prayer, f.asked, english].join(' ')), status = crisis ? 'URGENT' : 'New';
   if (!s && !crisis) {
     var acc = ccxAccount_(email);
     if (acc.verified.length) return { success: false, need: 'login', message: 'You already have an account with this email. Sign in to send your need.' };
@@ -101,14 +164,17 @@ function needSubmit(f, proof) {
       for (var i = v.length - 1; i >= 1; i--) if (ccxNorm_(v[i][3]) === email && v[i][24] === CCN.HOLD && String(v[i][8]) === ccnStr_(f.what, 1500)) return { success: true, held: true, ref: v[i][0] };
     }
     cvpCount_('ccn:' + email, 86400); cvpCount_('ccn:all', 3600);
-    var proofUrl = ''; try { proofUrl = ccnSaveProof_(proof, ref); } catch (e) {}
+    var proofUrl = '', voiceUrl = ''; try { proofUrl = ccnSaveProof_(proof, ref); } catch (e) {}
+    try { voiceUrl = ccnSaveVoice_(voice, ref); } catch (e) {}
+    if (f.what === '(Voice message)' && !voiceUrl) return { success: false, message: 'Please tell us what is needed.' };
     sh.appendRow([ref, new Date(), name, email, phone, ccnStr_(f.country, 60), ccnStr_(f.city, 80), ccnType_(f.type), ccnStr_(f.what, 1500),
       ccnStr_(f.currency, 12).toUpperCase(), ccnNum_(f.amount), ccnNum_(f.usd), ccnStr_(f.due, 20), ccnStr_(f.grows, 10), ccnStr_(f.growsHow, 300),
       ccnNum_(f.household), ccnStr_(f.income, 80), ccnStr_(f.job, 200), ccnStr_(f.asked, 800), ccnStr_(f.skills, 500), ccnStr_(f.prayer, 1000),
       proofUrl, ccnStr_(f.payee, 300), s ? 'yes' : 'no', status, '', '', new Date(), '', '', 0, 'on', new Date(),
-      f.showBoard === true ? 'yes' : 'no', '', '', '', ''].map(ccnCell_));
+      f.showBoard === true ? 'yes' : 'no', '', '', '', '', ccnLang_(f.lang), english, voiceUrl, ''].map(ccnCell_));
   } finally { lock.releaseLock(); }
   CacheService.getScriptCache().remove('ccn:board');
+  f.english = english; f.voiceUrl = voiceUrl;
   if (status !== CCN.HOLD) ccnAlertTeam_(ref, name, email, phone, !!s, f, crisis);
   if (status === 'New') ccnMailRef_(ref, 'New');
   return { success: true, ref: ref, crisis: !!crisis, held: status === CCN.HOLD };
@@ -118,7 +184,8 @@ function ccnAlertTeam_(ref, name, email, phone, signed, f, crisis) {
     GmailApp.sendEmail(GMAIL_ADDRESS, (crisis ? 'URGENT — ' : '') + 'Member Connector — new need ' + ref + ' (' + ccnType_(f.type) + ')',
       name + ' (' + email + (phone ? ', ' + phone : '') + ', ' + (signed ? 'member' : 'not signed in') + ') declared a need.\n\nType: ' + ccnType_(f.type) +
       '\nAmount: ' + ccnStr_(f.currency, 12) + ' ' + ccnNum_(f.amount) + (f.usd ? ' (about US$' + ccnNum_(f.usd) + ')' : '') + '\nDue: ' + ccnStr_(f.due, 20) +
-      '\n\nWhat is needed:\n' + ccnStr_(f.what, 1500) + (crisis ? '\n\nTHIS MAY BE A CRISIS. They were shown 988 / Crisis Text Line. Please reach out personally now. No automatic emails go to them while it is marked URGENT.' : '\n\nIt is waiting for your approval.') +
+      '\n\nWhat is needed:\n' + ccnStr_(f.what, 1500) + (f.english ? '\n\nIN ENGLISH (automatic translation, may have mistakes):\n' + f.english : '') +
+      (f.voiceUrl ? '\n\nVOICE MESSAGE. Please listen soon, nothing has checked it for danger:\n' + f.voiceUrl : '') + (crisis ? '\n\nTHIS MAY BE A CRISIS. They were shown 988 / Crisis Text Line. Please reach out personally now. No automatic emails go to them while it is marked URGENT.' : '\n\nIt is waiting for your approval.') +
       '\n\nReview it on the Team Desk (Member Connector): ' + ccxSite_() + 'team.html');
   } catch (e) {}
 }
@@ -197,11 +264,14 @@ function ccnMail_(sh, r, row, kind, personal) {
   if (!t || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return false;
   if (MailApp.getRemainingDailyQuota() < (kind === 'daily' ? 20 : 8)) return false; // leave room for crisis and sign-up emails
   var n = Number(row[30]) || 0, vs = CCN_VERSES[n % CCN_VERSES.length], first = ccxFirst_(row[2]), open = !/^(Met|Closed)$/.test(st);
-  var html = ccnFrame_(ccxEsc_(t[0]), '<p>Hi ' + ccxEsc_(first) + ',</p><p>' + ccxEsc_(t[1]) + '</p>' +
-    (personal ? '<div style="background:#f6efe2;border-radius:10px;padding:14px 16px;margin:16px 0"><b>A note from the team:</b><br>' + ccxEsc_(personal) + '</div>' : '') +
-    '<p style="color:#6b6280;font-size:14px">Request ' + ccxEsc_(row[0]) + ' &middot; ' + ccxEsc_(ccnType_(row[7])) + '<br>Status: <b>' + ccxEsc_(ccnLabel_(st)) + '</b></p>' +
+  var lang = ccnLang_(row[38]), T = function (x) { return ccnTr_(x, 'en', lang); }, other = lang !== 'en' && T(t[1]) !== t[1];
+  var html = ccnFrame_(ccxEsc_(T(t[0])), '<p>' + (other ? '' : 'Hi ') + ccxEsc_(first) + ',</p><p>' + ccxEsc_(T(t[1])) + '</p>' +
+    (personal ? '<div style="background:#f6efe2;border-radius:10px;padding:14px 16px;margin:16px 0"><b>' + ccxEsc_(T('A note from the team:')) + '</b><br>' + ccxEsc_(other ? ccnTr_(personal, '', lang) : personal) + '</div>' : '') +
+    '<p style="color:#6b6280;font-size:14px">' + ccxEsc_(T('Request')) + ' ' + ccxEsc_(row[0]) + ' &middot; ' + ccxEsc_(T(ccnType_(row[7]))) + '<br>' + ccxEsc_(T('Status')) + ': <b>' + ccxEsc_(T(ccnLabel_(st))) + '</b></p>' +
+    (other ? '<p style="color:#6b6280;font-size:13px;border-top:1px solid #e7ddc9;padding-top:12px">' + ccxEsc_(T('This message was translated by a computer. The English is below.')) + '<br><br><b>' + ccxEsc_(t[0]) + '.</b> ' + ccxEsc_(t[1]) + (personal ? ' ' + ccxEsc_(personal) : '') + ' ' + ccxEsc_(ccnLabel_(st)) + '.</p>' : '') +
     '<div style="border-left:3px solid #b8964f;padding:4px 0 4px 16px;margin:18px 0;font-style:italic;color:#4a3f66">&ldquo;' + ccxEsc_(vs[0]) + '&rdquo;<br><span style="font-style:normal;font-size:13px;color:#8a6d3b">' + vs[1] + ' (KJV)</span></div>', open ? row[0] : '');
-  GmailApp.sendEmail(email, t[0] + ' (' + row[0] + ')', 'Hi ' + first + ', ' + t[1] + (personal ? '\n\nA note from the team: ' + personal : '') + '\n\nRequest ' + row[0] + '. Status: ' + ccnLabel_(st) + '.\n\n' + CCX.TEAM_NAME, { htmlBody: html, name: CCX.TEAM_NAME });
+  if (other) html = ['See my request', 'Stop daily updates for this request'].reduce(function (h, x) { return h.replace(x, ccxEsc_(T(x))); }, html);
+  GmailApp.sendEmail(email, T(t[0]) + ' (' + row[0] + ')', (other ? first + ', ' + T(t[1]) + '\n\n' : '') + 'Hi ' + first + ', ' + t[1] + (personal ? '\n\nA note from the team: ' + personal : '') + '\n\nRequest ' + row[0] + '. Status: ' + ccnLabel_(st) + '.\n\n' + CCX.TEAM_NAME, { htmlBody: html, name: CCX.TEAM_NAME });
   sh.getRange(r, 30, 1, 2).setValues([[new Date(), n + 1]]);
   return true;
 }
@@ -226,7 +296,7 @@ function ccnSweep_() {
           if (!ccxAccount_(email).verified.length) continue;
           sh.getRange(r, 24, 1, 2).setValues([['yes', 'New']]); sh.getRange(r, 28).setValue(now); sh.getRange(r, 33).setValue(now);
           row[23] = 'yes'; row[24] = 'New'; CacheService.getScriptCache().remove('ccn:board');
-          ccnAlertTeam_(row[0], row[2], email, row[4], true, { type: row[7], currency: row[9], amount: row[10], usd: row[11], due: row[12] instanceof Date ? ccxRowDate_(row[12]) : row[12], what: row[8] }, '');
+          ccnAlertTeam_(row[0], row[2], email, row[4], true, { type: row[7], currency: row[9], amount: row[10], usd: row[11], due: row[12] instanceof Date ? ccxRowDate_(row[12]) : row[12], what: row[8], english: String(row[39] || ''), voiceUrl: String(row[40] || '') }, '');
           ccnMail_(sh, r, row, 'change'); continue;
         }
         var since = row[32] instanceof Date ? row[32] : (row[1] instanceof Date ? row[1] : now), days = Math.floor((now - since) / 864e5);
@@ -359,6 +429,33 @@ function teamNeedUpdate(pin, ref, status, amountMet, note, helper, personal, che
     } catch (e) {}
   }
   return { success: true, emailed: emailed, helperTold: helperTold };
+}
+/** The team fills out a request for someone who asked for help with the form. They still join and confirm their own email. */
+function teamNeedAdd(pin, f, by) {
+  ccxTeamOk_(pin); f = f || {}; by = ccnStr_(by, 60) || 'Team';
+  var name = ccnStr_(f.name, 80), email = ccxNorm_(ccnStr_(f.email, 120)), what = ccnStr_(f.what, 1500), lang = ccnLang_(f.lang);
+  if (!name || !what) return { success: false, message: 'Add their name and what they need.' };
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { success: false, message: 'Add their own email. They need it to join and to get updates.' };
+  if (f.asked !== true) return { success: false, message: 'Tick the box to confirm they asked you to fill this out.' };
+  if (cvpCount_('ccnadd', 3600) > 40) return { success: false, message: 'Too many at once. Please wait an hour.' };
+  var g = { what: what, prayer: f.prayer, job: f.job, skills: f.skills }, english = ccnEnglish_(g), member = ccxAccount_(email).verified.length > 0;
+  var ref = ccnRef_(), status = ccxHasCrisis_(what + ' ' + english) ? 'URGENT' : member ? 'New' : CCN.HOLD, lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    ccnNeeds_().appendRow([ref, new Date(), name, email, ccnStr_(f.phone, 40), ccnStr_(f.country, 60), ccnStr_(f.city, 80), ccnType_(f.type), what,
+      ccnStr_(f.currency, 12).toUpperCase(), ccnNum_(f.amount), '', ccnStr_(f.due, 20), '', '', '', '', ccnStr_(f.job, 200), '', ccnStr_(f.skills, 500), ccnStr_(f.prayer, 1000),
+      '', ccnStr_(f.payee, 300), member ? 'yes' : 'no', status, '', '', new Date(), '', '', 0, 'on', new Date(), 'no', '', '', '', '', lang, english, '', by].map(ccnCell_));
+  } finally { lock.releaseLock(); }
+  CacheService.getScriptCache().remove('ccn:board');
+  if (status === 'New') return { success: true, ref: ref, member: true, emailed: ccnMailRef_(ref, 'New') };
+  if (status === 'URGENT') return { success: true, ref: ref, urgent: true };
+  var link = ccxHome_() + '#connector-finish=' + ref + '.' + ccnInviteSig_(ref), T = function (x) { return ccnTr_(x, 'en', lang); }, sent = false;
+  var a = 'Finish sending your request', b = 'You asked our team to help you fill out a request. We did. Tap the button, make a password, and confirm your email. Joining is free. Then your request goes to the team.', c = 'If you did not ask for this, you can ignore this email.';
+  var body = function (U) { return '<p>' + ccxEsc_(ccxFirst_(name)) + ',</p><p>' + ccxEsc_(U(b)) + '</p>' + ccxButton_(link, ccxEsc_(U('Finish joining'))) + '<p style="color:#6b6280;font-size:14px">' + ccxEsc_(U(c)) + '</p>'; };
+  try {
+    GmailApp.sendEmail(email, T(a) + ' (' + ref + ')', (lang === 'en' ? '' : T(b) + '\n' + link + '\n\n') + b + '\n' + link + '\n\n' + c,
+      { name: CCX.TEAM_NAME, htmlBody: ccnFrame_(ccxEsc_(T(a)), body(T) + (lang === 'en' ? '' : '<p style="color:#6b6280;font-size:13px;border-top:1px solid #e7ddc9;padding-top:12px">' + ccxEsc_(b) + ' ' + ccxEsc_(c) + '</p>'), '').replace(/<p style="text-align:center[^>]*><a [^>]*>See my request<\/a><\/p>/, '') }); sent = true;
+  } catch (e) { console.error('invite ' + e); }
+  return { success: true, ref: ref, emailed: sent, link: link };
 }
 function teamHelpers(pin) {
   ccxTeamOk_(pin);
