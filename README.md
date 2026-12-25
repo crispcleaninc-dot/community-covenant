@@ -48,3 +48,5 @@ Additive add-on: `app/visitors.js` + `server/CovenantVisitors.gs` (after Covenan
 - Visitor ID = scrambled code from the first visit's IP address + 4 characters of the device number. The IP address is never stored.
 - Never tracks A warm place tonight, Ask for Help or team chat. The private family mode (`?family=1`) is not counted.
 - Sheet: Covenant — Visitors ("At a glance" tab is live). Team Summary gets a Visitors tab each morning.
+
+Additive add-on (Dec 25 2026): `app/needs.js` + `server/CovenantNeeds.gs` — Member Connector ("I have a need" / "I want to help" / public Needs board + home ticker; answers private to the team, board shows counts by type only; Team Desk has a Member Connector card). `server/CovenantNeeds.gs` goes after CovenantConnect.gs and CovenantPrefs.gs in the Apps Script project. `app/home.js` — simpler home screen: "Start here" (4 choices) + "More ways in" for every other button; nothing removed. sw v48.

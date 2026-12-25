@@ -1,0 +1,264 @@
+/* Community Covenant — Member Connector (Dec 25 2026). Additive only: nothing existing is removed or changed.
+ * One place to say "I have a need" or "I want to help", plus a public board of needs placed and needs met.
+ *  - I have a need   : what it is, exact amount and currency, due date, whether it grows if unpaid, household,
+ *                      income and work, what they already asked of family/church/programs, skills (so we can help
+ *                      them find income), who to pay (provider), prayer request, photo of the bill. PRIVATE: only the
+ *                      Community Covenant team sees it (server sheet "Covenant — Needs").
+ *  - I want to help  : pray, give, job leads, skills, connections, visit/call; which kinds of need (sheet "Covenant — Helpers").
+ *  - Needs board     : PUBLIC counts by type only (Medical, Rent, Food, ...): placed vs met. No names, places, amounts or stories.
+ *  - Ticker          : a one-line scrolling board on the home screen ("Needs placed 12 · Needs met 5 · Medical · Rent ...").
+ * Biblical frame shown in the sheet: Acts 4:35, Acts 6:3, 1 Tim 5:4,8, 2 Thess 3:10, 2 Cor 8:21, Psalm 121:1-2.
+ * Server: server/CovenantNeeds.gs (needSubmit, helperSubmit, needsBoard). Opens from the home screen and #connector link. */
+(function () {
+  'use strict';
+  var TYPES = ['Medical', 'Rent / housing', 'Food', 'Utilities', 'School fees', 'Transport', 'Loan / debt', 'Funeral', 'Work / income', 'Other'];
+  var WAYS = ['Pray', 'Give money', 'Job leads / work', 'Skills / services', 'Connections / referrals', 'Visit or call'];
+  var GROUP_URL = 'https://www.facebook.com/groups/faithandfindingsforum';
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  function $(id) { return document.getElementById(id); }
+  function user() { try { return (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null; } catch (e) { return null; } }
+  function run(fn, args, ok, fail) {
+    try {
+      var r = google.script.run.withSuccessHandler(ok).withFailureHandler(fail || function () { ok({ success: false, message: 'Could not reach the server. Check your connection and try again.' }); });
+      r[fn].apply(r, args);
+    } catch (e) { (fail || ok)({ success: false, message: 'Could not send from here.' }); }
+  }
+
+  /* ---------- styles (app colors: plum, cream, gold) ---------- */
+  var css = document.createElement('style');
+  css.textContent =
+    '#mcSheet{position:fixed;inset:0;z-index:2147482000;display:none;background:#f6efe2;overflow-y:auto;-webkit-overflow-scrolling:touch;color:#2a2030;font-family:"Source Sans 3",sans-serif}' +
+    '#mcSheet.on{display:block}' +
+    '#mcSheet .top{position:sticky;top:0;background:#3d2b56;color:#f5efe4;padding:12px 16px;display:flex;align-items:center;gap:10px;z-index:2}' +
+    '#mcSheet .top button{background:none;border:0;color:#f1d999;font:inherit;font-weight:700;font-size:1em;cursor:pointer;padding:6px 0}' +
+    '#mcSheet .top b{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.3em;font-weight:600}' +
+    '#mcSheet .wrap{max-width:560px;margin:0 auto;padding:14px 16px 40px}' +
+    '#mcSheet .verse{background:#3d2b56;color:#f5efe4;border-radius:16px;padding:14px;margin:4px 0 14px;font-family:"Cormorant Garamond",Georgia,serif;font-size:1.15em;font-style:italic;line-height:1.4}' +
+    '#mcSheet .verse b{display:block;font-family:"Source Sans 3",sans-serif;font-style:normal;font-size:.62em;letter-spacing:2px;color:#f1d999;margin-top:6px;text-transform:uppercase}' +
+    '#mcSheet .tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:0 0 12px}' +
+    '#mcSheet .tabs button{border:1px solid #d9c9a8;background:#fffaf1;color:#3d2b56;border-radius:14px;padding:12px 6px;font:inherit;font-weight:700;font-size:.92em;cursor:pointer;min-height:52px}' +
+    '#mcSheet .tabs button.on{background:#3d2b56;color:#f5efe4;border-color:#3d2b56}' +
+    '#mcSheet .card{background:#fffaf1;border:1px solid #e8dcc6;border-radius:18px;padding:16px;margin:0 0 14px}' +
+    '#mcSheet h3{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.5em;margin:0 0 6px;color:#3d2b56}' +
+    '#mcSheet .hint{font-size:.88em;color:#6b5c78;line-height:1.45}' +
+    '#mcSheet label{display:block;font-weight:700;font-size:.92em;color:#3d2b56;margin:12px 0 4px}' +
+    '#mcSheet input[type=text],#mcSheet input[type=email],#mcSheet input[type=tel],#mcSheet input[type=number],#mcSheet input[type=date],#mcSheet select,#mcSheet textarea{width:100%;box-sizing:border-box;border:1px solid #e0d4bd;border-radius:12px;padding:11px;font:inherit;font-size:16px;background:#fff;color:#2a2030}' +
+    '#mcSheet textarea{min-height:76px;resize:vertical}' +
+    '#mcSheet .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}' +
+    '#mcSheet .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}' +
+    '#mcSheet .chips button{border:1px solid #d9c9a8;background:#fff;border-radius:999px;padding:9px 14px;font:inherit;font-size:.92em;cursor:pointer;color:#3d2b56}' +
+    '#mcSheet .chips button.on{background:#3d2b56;color:#fff;border-color:#3d2b56}' +
+    '#mcSheet .agree{display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;font-size:.88em;line-height:1.45;color:#3d2b56}' +
+    '#mcSheet .agree input{margin-top:3px;width:20px;height:20px;flex:none}' +
+    '#mcSheet .go{width:100%;border:0;border-radius:999px;padding:15px;margin-top:14px;font:inherit;font-weight:700;font-size:1.05em;background:linear-gradient(135deg,#f1d999,#c9a961);color:#2a2040;cursor:pointer}' +
+    '#mcSheet .out{margin-top:10px;font-weight:700;color:#3d2b56;line-height:1.45}' +
+    '#mcSheet .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:6px 0 12px}' +
+    '#mcSheet .stats div{background:#3d2b56;color:#f5efe4;border-radius:14px;padding:12px 6px;text-align:center}' +
+    '#mcSheet .stats b{display:block;font-size:1.7em;font-family:"Cormorant Garamond",Georgia,serif;color:#f1d999}' +
+    '#mcSheet .stats span{font-size:.75em;letter-spacing:1px;text-transform:uppercase}' +
+    '#mcSheet table{width:100%;border-collapse:collapse;font-size:.92em}' +
+    '#mcSheet td,#mcSheet th{padding:8px 6px;border-bottom:1px solid #eadfca;text-align:left}' +
+    '#mcSheet th{color:#3d2b56;font-size:.78em;letter-spacing:1px;text-transform:uppercase}' +
+    '#mcSheet ul.how{padding-left:18px;margin:6px 0 0;line-height:1.5;font-size:.92em}' +
+    '#mcSheet .warn{background:#fdecea;border:1px solid #f1b8b0;border-radius:12px;padding:10px;margin-top:10px;font-size:.9em;color:#7a2418}' +
+    '#mcTicker{margin:14px 0 0;max-width:520px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);overflow:hidden;cursor:pointer}' +
+    '#mcTicker .lab{font-size:.68em;letter-spacing:2px;text-transform:uppercase;color:#f1d999;font-weight:700;padding:8px 12px 0}' +
+    '#mcTicker .run{white-space:nowrap;overflow:hidden;padding:4px 0 9px}' +
+    '#mcTicker .run span{display:inline-block;padding-left:100%;animation:mcScroll 28s linear infinite;font-size:.9em;color:#fff}' +
+    '@keyframes mcScroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}' +
+    '@media (prefers-reduced-motion: reduce){#mcTicker .run span{animation:none;padding-left:12px;white-space:normal}}';
+  document.head.appendChild(css);
+
+  /* ---------- the sheet ---------- */
+  var tab = 'need', board = null;
+  function chips(id, list, multi) {
+    return '<div class="chips" id="' + id + '" data-multi="' + (multi ? 1 : 0) + '">' + list.map(function (t) { return '<button type="button" data-v="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
+  }
+  function picked(id) { return Array.prototype.map.call(document.querySelectorAll('#' + id + ' button.on'), function (b) { return b.getAttribute('data-v'); }); }
+  function wireChips(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('.chips'), function (box) {
+      box.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        if (box.getAttribute('data-multi') !== '1') Array.prototype.forEach.call(box.querySelectorAll('button'), function (x) { if (x !== b) x.classList.remove('on'); });
+        b.classList.toggle('on');
+      });
+    });
+  }
+  function contactFields(pfx) {
+    var u = user() || {};
+    return '<label for="' + pfx + 'Name">Your name</label><input type="text" id="' + pfx + 'Name" autocomplete="name" value="' + esc(u.name || '') + '">' +
+      '<div class="two"><div><label for="' + pfx + 'Email">Email</label><input type="email" id="' + pfx + 'Email" autocomplete="email" value="' + esc(u.email || '') + '"></div>' +
+      '<div><label for="' + pfx + 'Phone">Phone / WhatsApp</label><input type="tel" id="' + pfx + 'Phone" autocomplete="tel"></div></div>' +
+      '<div class="two"><div><label for="' + pfx + 'Country">Country</label><input type="text" id="' + pfx + 'Country" autocomplete="country-name"></div>' +
+      '<div><label for="' + pfx + 'City">City / State / County</label><input type="text" id="' + pfx + 'City"></div></div>';
+  }
+  function needForm() {
+    return '<div class="card"><h3>I have a need</h3>' +
+      '<div class="hint">Tell us exactly what is needed so we can pray, look for help where you live, and, when we can, pay the bill straight to the provider. Only the Community Covenant team sees these answers. The public board shows only the <i>type</i> of need, never your name or story.</div>' +
+      contactFields('mn') +
+      '<label>What kind of need?</label>' + chips('mnType', TYPES, false) +
+      '<label for="mnWhat">What exactly is needed?</label><textarea id="mnWhat" placeholder="Example: my mum needs treatment for kidney stones at the county hospital"></textarea>' +
+      '<div class="two"><div><label for="mnCur">Currency</label><input type="text" id="mnCur" placeholder="KES, USD, NGN…" maxlength="8"></div>' +
+      '<div><label for="mnAmt">Exact amount</label><input type="number" id="mnAmt" inputmode="decimal" min="0" step="any"></div></div>' +
+      '<label for="mnUsd">About how much in US dollars? (if you know)</label><input type="number" id="mnUsd" inputmode="decimal" min="0" step="any">' +
+      '<label for="mnDue">When is it due?</label><input type="date" id="mnDue">' +
+      '<label>Will it grow if it isn\u2019t paid? (late fees, interest, daily hospital charges)</label>' + chips('mnGrows', ['Yes', 'No', 'Not sure'], false) +
+      '<label for="mnGrowsHow">If yes, how much and how often?</label><input type="text" id="mnGrowsHow" placeholder="Example: 500 KES late fee every week">' +
+      '<div class="two"><div><label for="mnHouse">People in your household</label><input type="number" id="mnHouse" inputmode="numeric" min="1"></div>' +
+      '<div><label for="mnIncome">Monthly income (any)</label><input type="text" id="mnIncome" placeholder="0 is okay"></div></div>' +
+      '<label for="mnJob">Do you work? What do you do?</label><input type="text" id="mnJob" placeholder="Example: part-time, selling, looking for work">' +
+      '<label for="mnAsked">Who have you already asked? (family, church, chama, government or health programs)</label><textarea id="mnAsked"></textarea>' +
+      '<label for="mnSkills">What work can you do? (so we can look for income for you)</label><input type="text" id="mnSkills" placeholder="Example: cooking, hair, social media, driving, teaching">' +
+      '<label for="mnPayee">Who would be paid? (hospital, landlord, school, lender)</label><input type="text" id="mnPayee" placeholder="Name of the provider, if you know">' +
+      '<label for="mnProof">Photo of the bill, invoice or notice</label><input type="file" id="mnProof" accept="image/*">' +
+      '<label for="mnPrayer">What should we pray for?</label><textarea id="mnPrayer"></textarea>' +
+      '<label class="agree"><input type="checkbox" id="mnAgree"><span>I understand: the team prays first, reviews every need, may ask for proof, and pays the provider directly when possible. Help depends on what God provides through the members and is not promised. The team may also point me to help where I live.</span></label>' +
+      '<button type="button" class="go" id="mnGo">Send my need to the team</button><div class="out" id="mnOut" role="status"></div></div>';
+  }
+  function helpForm() {
+    return '<div class="card"><h3>I want to help</h3>' +
+      '<div class="hint">Thank you for being a destiny helper. The team matches verified needs with people who can help, and pays providers directly when possible, so your gift goes where it is meant to go.</div>' +
+      contactFields('mh') +
+      '<label>How can you help? (pick all that fit)</label>' + chips('mhWays', WAYS, true) +
+      '<label>Which kinds of need? (optional)</label>' + chips('mhTypes', TYPES, true) +
+      '<label for="mhSkills">Skills, job leads or connections you can share</label><textarea id="mhSkills"></textarea>' +
+      '<label for="mhNotes">Anything else?</label><textarea id="mhNotes"></textarea>' +
+      '<button type="button" class="go" id="mhGo">Send my offer to the team</button><div class="out" id="mhOut" role="status"></div></div>';
+  }
+  function boardView() {
+    return '<div class="card"><h3>Needs board</h3><div class="hint">What God is doing through this community. Only the type of need is shown, never names or stories.</div>' +
+      '<div id="mcBoard" class="hint" style="margin-top:10px">Loading\u2026</div></div>' +
+      '<div class="card"><h3>How it works</h3><ul class="how">' +
+      '<li><b>Measured need.</b> "Distribution was made unto every man according as he had need" (Acts 4:35). We ask for the exact amount and the bill.</li>' +
+      '<li><b>Appointed people.</b> Like the seven "of honest report" in Acts 6:3, a small team reviews each need.</li>' +
+      '<li><b>Family, church and local help first.</b> 1 Timothy 5:4, 8. We help people find programs where they live.</li>' +
+      '<li><b>Work is part of the plan.</b> 2 Thessalonians 3:10. We share job leads and skills.</li>' +
+      '<li><b>Honest records.</b> "Providing for honest things, not only in the sight of the Lord, but also in the sight of men" (2 Corinthians 8:21). Every gift and payment is written down.</li>' +
+      '<li><b>God is the source.</b> "My help cometh from the Lord" (Psalm 121:2).</li></ul></div>';
+  }
+  function paintBoard() {
+    var box = $('mcBoard'); if (!box) return;
+    if (!board || !board.success) { box.textContent = board ? 'The board will fill in as needs are placed and met. Check back soon.' : 'Loading\u2026'; return; }
+    var rows = TYPES.map(function (t) { var b = board.byType[t] || { placed: 0, met: 0 }; return b.placed ? '<tr><td>' + esc(t) + '</td><td>' + b.placed + '</td><td>' + b.met + '</td></tr>' : ''; }).join('');
+    box.innerHTML = '<div class="stats"><div><b>' + board.placed + '</b><span>Placed</span></div><div><b>' + board.inProgress + '</b><span>In progress</span></div><div><b>' + board.met + '</b><span>Met</span></div></div>' +
+      (rows ? '<table><tr><th>Type</th><th>Placed</th><th>Met</th></tr>' + rows + '</table>' : '<div>No needs placed yet. Be the first to declare a need or offer to help.</div>');
+  }
+  function loadBoard(cb) {
+    run('needsBoard', [], function (r) { board = r; paintBoard(); paintTicker(); if (cb) cb(); });
+  }
+  function shrink(file, cb) {
+    if (!file) return cb('');
+    var rd = new FileReader();
+    rd.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var s = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        try { cb(c.toDataURL('image/jpeg', 0.8)); } catch (e) { cb(''); }
+      };
+      img.onerror = function () { cb(''); };
+      img.src = rd.result;
+    };
+    rd.onerror = function () { cb(''); };
+    rd.readAsDataURL(file);
+  }
+  function v(id) { var e = $(id); return e ? String(e.value || '').trim() : ''; }
+  function sendNeed() {
+    var out = $('mnOut'), f = {
+      name: v('mnName'), email: v('mnEmail'), phone: v('mnPhone'), country: v('mnCountry'), city: v('mnCity'),
+      type: picked('mnType')[0] || 'Other', what: v('mnWhat'), currency: v('mnCur'), amount: v('mnAmt'), usd: v('mnUsd'), due: v('mnDue'),
+      grows: picked('mnGrows')[0] || '', growsHow: v('mnGrowsHow'), household: v('mnHouse'), income: v('mnIncome'), job: v('mnJob'),
+      asked: v('mnAsked'), skills: v('mnSkills'), payee: v('mnPayee'), prayer: v('mnPrayer'), agree: !!($('mnAgree') && $('mnAgree').checked)
+    };
+    if (!f.name) { out.textContent = 'Please add your name.'; return; }
+    if (!f.email && !f.phone) { out.textContent = 'Please add an email or a phone / WhatsApp number so the team can reach you.'; return; }
+    if (!f.what) { out.textContent = 'Please tell us what is needed.'; return; }
+    if (!f.agree) { out.textContent = 'Please check the box to agree to how the Member Connector works.'; return; }
+    var btn = $('mnGo'); btn.disabled = true; out.textContent = 'Sending\u2026';
+    shrink(($('mnProof').files || [])[0], function (proof) {
+      run('needSubmit', [f, proof], function (r) {
+        btn.disabled = false;
+        if (r && r.success) {
+          out.innerHTML = 'Received. Your reference is <b>' + esc(r.ref) + '</b>. The team will pray, review your need and reach out. ' +
+            'For prayer with the whole community right away, post a prayer request in <a href="' + GROUP_URL + '" target="_blank" rel="noopener">Faith and Findings Forum</a> (leave out private details).' +
+            (r.crisis ? '<div class="warn">You are not alone. If you are thinking about ending your life or are in danger, call or text 988 (US) or your local emergency number right now. A person from our team is being told.</div>' : '');
+          loadBoard();
+        } else out.textContent = (r && r.message) || 'Could not send. Please try again.';
+      });
+    });
+  }
+  function sendHelp() {
+    var out = $('mhOut'), f = { name: v('mhName'), email: v('mhEmail'), phone: v('mhPhone'), country: v('mhCountry'), city: v('mhCity'), ways: picked('mhWays'), types: picked('mhTypes'), skills: v('mhSkills'), notes: v('mhNotes') };
+    if (!f.name) { out.textContent = 'Please add your name.'; return; }
+    if (!f.email && !f.phone) { out.textContent = 'Please add an email or a phone / WhatsApp number.'; return; }
+    if (!f.ways.length) { out.textContent = 'Pick at least one way you can help.'; return; }
+    var btn = $('mhGo'); btn.disabled = true; out.textContent = 'Sending\u2026';
+    run('helperSubmit', [f], function (r) {
+      btn.disabled = false;
+      out.textContent = (r && r.success) ? 'Thank you. The team will reach out when there is a verified need you can help with. "Bear ye one another\u2019s burdens" (Galatians 6:2).' : ((r && r.message) || 'Could not send. Please try again.');
+    });
+  }
+  function paint() {
+    var body = $('mcBody'); if (!body) return;
+    Array.prototype.forEach.call(document.querySelectorAll('#mcSheet .tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tab); });
+    body.innerHTML = tab === 'need' ? needForm() : tab === 'help' ? helpForm() : boardView();
+    wireChips(body);
+    if (tab === 'need') $('mnGo').addEventListener('click', sendNeed);
+    if (tab === 'help') $('mhGo').addEventListener('click', sendHelp);
+    if (tab === 'board') { paintBoard(); loadBoard(); }
+  }
+  function open(t) {
+    var sh = $('mcSheet');
+    if (!sh) {
+      sh = document.createElement('div'); sh.id = 'mcSheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', 'Member Connector');
+      sh.innerHTML = '<div class="top"><button type="button" id="mcClose">\u2039 Back</button><b>Member Connector</b></div><div class="wrap">' +
+        '<div class="verse">\u201CI will lift up mine eyes unto the hills, from whence cometh my help. My help cometh from the Lord.\u201D<b>Psalm 121:1\u20132</b></div>' +
+        '<div class="tabs"><button type="button" data-t="need">I have a need</button><button type="button" data-t="help">I want to help</button><button type="button" data-t="board">Needs board</button></div>' +
+        '<div id="mcBody"></div></div>';
+      document.body.appendChild(sh);
+      $('mcClose').addEventListener('click', close);
+      sh.querySelector('.tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { tab = b.getAttribute('data-t'); paint(); sh.scrollTop = 0; } });
+    }
+    if (t) tab = t;
+    sh.classList.add('on'); sh.scrollTop = 0; paint();
+  }
+  function close() { var sh = $('mcSheet'); if (sh) sh.classList.remove('on'); }
+
+  /* ---------- home screen: button + ticker ---------- */
+  function tickerText() {
+    if (!board || !board.success) return 'Have a need, or want to help? Tap here. Only the type of need is ever shown.';
+    var parts = ['Needs placed: ' + board.placed, 'In progress: ' + board.inProgress, 'Needs met: ' + board.met];
+    TYPES.forEach(function (t) { var b = board.byType[t]; if (b && b.placed) parts.push(t + ': ' + b.placed + ' placed, ' + b.met + ' met'); });
+    parts.push('Tap to declare a need or offer help');
+    return parts.join('   \u2022   ');
+  }
+  function paintTicker() { var s = document.querySelector('#mcTicker .run span'); if (s) s.textContent = tickerText(); }
+  function addHome() {
+    var acts = document.querySelector('#ccWelcome .acts'); if (!acts) return false;
+    if (!$('mcHomeBtn')) {
+      var b = document.createElement('button'); b.type = 'button'; b.id = 'mcHomeBtn'; b.className = 'ccw-btn glass';
+      b.textContent = '\uD83E\uDD1D Need help? Want to help?';
+      b.addEventListener('click', function () { open('need'); });
+      var after = document.querySelector('#ccWelcome .acts button[onclick="ccStudyOpen()"]');
+      acts.insertBefore(b, after ? after.nextSibling : acts.firstChild ? acts.firstChild.nextSibling : null);
+    }
+    if (!$('mcTicker')) {
+      var t = document.createElement('div'); t.id = 'mcTicker'; t.setAttribute('role', 'button'); t.setAttribute('aria-label', 'Needs board: needs placed and needs met. Tap to open.');
+      t.innerHTML = '<div class="lab">Needs board \u00B7 Member Connector</div><div class="run"><span></span></div>';
+      t.addEventListener('click', function () { open('board'); });
+      acts.parentNode.insertBefore(t, acts.nextSibling);
+      paintTicker();
+    }
+    return true;
+  }
+  window.ccConnector = { open: open, close: close, refresh: loadBoard };
+  function fromLink() { if (/connector|need/i.test(location.hash || '')) setTimeout(function () { open(/help/i.test(location.hash) ? 'help' : /board/i.test(location.hash) ? 'board' : 'need'); }, 700); }
+  function boot() {
+    var n = 0, iv = setInterval(function () { if (addHome() || ++n > 60) clearInterval(iv); }, 800);
+    fromLink();
+    setTimeout(function () { if (navigator.onLine !== false) loadBoard(); }, 2500);
+    setInterval(function () { if (document.visibilityState === 'visible' && navigator.onLine !== false) loadBoard(); }, 300000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

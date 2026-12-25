@@ -51,6 +51,10 @@
     </div>
     <div class="card"><h2>Conversations</h2><div id="list" class="hint">Loading…</div>
       <button class="alt" onclick="refresh()">Refresh</button></div>
+    <div class="card" id="mcCard" style="margin-top:14px"><h2>Member Connector</h2>
+      <div class="hint">Needs and helpers from the app. Private: only the team sees names, amounts and stories. The public board shows counts by type only. Pay the provider directly when you can.</div>
+      <div style="margin:6px 0"><button class="alt" onclick="mcLoad()">Refresh needs</button> <button class="alt" onclick="mcHelpers()">Show helpers</button></div>
+      <div id="mcList" class="hint">Loading…</div></div>
   </div>
   <div class="card">
     <h2 id="title">Pick a conversation</h2>
@@ -109,6 +113,47 @@
   function done(email) { google.script.run.withSuccessHandler(function () { refresh(); }).teamMarkDone(PIN, email); }
   if (PIN) refresh(true);
   setInterval(function () { if (document.getElementById('desk').style.display === 'grid') refresh(); }, 30000);
+</script>
+<script>
+  /* Member Connector (Dec 25 2026, additive): review needs, set status, record amount met, notes; see helpers. */
+  var MC_ST = ['New', 'Reviewing', 'Verified', 'Partly met', 'Met', 'Closed', 'URGENT'];
+  function mcLoad() {
+    var box = document.getElementById('mcList'); box.textContent = 'Loading…';
+    google.script.run.withSuccessHandler(function (r) {
+      var n = (r && r.needs) || [];
+      box.innerHTML = n.length ? n.map(function (x, i) {
+        var st = x['Status'] || 'New';
+        return '<div class="t"><b>' + esc(x['Type of need']) + ' &mdash; ' + esc(x['Name']) +
+          (st === 'URGENT' ? '<span class="pill urg">URGENT</span>' : '<span class="pill new">' + esc(st) + '</span>') + (x['Signed in'] === 'yes' ? '<span class="pill ver">signed in</span>' : '') + '</b>' +
+          '<small>' + esc(x['Ref']) + ' &middot; ' + when(x['Submitted']) + ' &middot; ' + esc(x['Email'] || '') + ' ' + esc(x['Phone / WhatsApp'] || '') + ' &middot; ' + esc(x['Country'] || '') + ' ' + esc(x['City / State'] || '') + '</small>' +
+          '<div style="white-space:pre-wrap;margin:6px 0">' + esc(x['What is needed']) + '</div>' +
+          '<small>Amount: ' + esc(x['Currency']) + ' ' + esc(x['Amount']) + (x['Amount in US$ (their estimate)'] ? ' (about US$' + esc(x['Amount in US$ (their estimate)']) + ')' : '') + ' &middot; Due: ' + esc(String(x['Due by']).slice(0, 10)) +
+          ' &middot; Grows: ' + esc(x['Grows if unpaid?']) + ' ' + esc(x['How it grows']) + '<br>Household: ' + esc(x['People in household']) + ' &middot; Income: ' + esc(x['Monthly income']) + ' &middot; Work: ' + esc(x['Work / job']) +
+          '<br>Already asked: ' + esc(x['Already asked (family, church, programs)']) + '<br>Skills: ' + esc(x['Skills / work they can do']) + ' &middot; Pay to: ' + esc(x['Who to pay (provider)']) +
+          '<br>Prayer: ' + esc(x['Prayer request']) + (x['Proof (bill/invoice photo)'] ? '<br><a href="' + esc(x['Proof (bill/invoice photo)']) + '" target="_blank" rel="noopener">See the bill / proof</a>' : '<br>No proof photo yet') +
+          (x['Team notes'] ? '<br><i>Notes:</i> ' + esc(x['Team notes']) : '') + (x['Amount met'] ? '<br><b>Amount met:</b> ' + esc(x['Amount met']) : '') + '</small>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><select id="mcS' + i + '" style="padding:8px;border-radius:10px;border:1px solid var(--border)">' + MC_ST.map(function (s) { return '<option' + (s === st ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
+          '<input id="mcA' + i + '" placeholder="Amount met" style="width:120px"><input id="mcN' + i + '" placeholder="Note (what was done, who paid)" style="flex:1;min-width:160px">' +
+          '<button onclick="mcSave(' + i + ',\'' + esc(x['Ref']) + '\')">Save</button></div></div>';
+      }).join('') : 'No needs yet.';
+    }).withFailureHandler(function (e) { box.textContent = e.message; }).teamNeeds(PIN);
+  }
+  function mcSave(i, ref) {
+    google.script.run.withSuccessHandler(function (r) { if (r && r.success) mcLoad(); else alert((r && r.message) || 'Could not save.'); })
+      .withFailureHandler(function (e) { alert(e.message); })
+      .teamNeedUpdate(PIN, ref, document.getElementById('mcS' + i).value, document.getElementById('mcA' + i).value, document.getElementById('mcN' + i).value);
+  }
+  function mcHelpers() {
+    var box = document.getElementById('mcList'); box.textContent = 'Loading…';
+    google.script.run.withSuccessHandler(function (r) {
+      var h = (r && r.helpers) || [];
+      box.innerHTML = '<button class="alt" onclick="mcLoad()">Back to needs</button>' + (h.length ? h.map(function (x) {
+        return '<div class="t"><b>' + esc(x['Name']) + '</b><small>' + when(x['Submitted']) + ' &middot; ' + esc(x['Email']) + ' ' + esc(x['Phone / WhatsApp']) + ' &middot; ' + esc(x['Country']) + ' ' + esc(x['City / State']) + '</small>' +
+          '<div>Can help: ' + esc(x['How I can help']) + (x['Types of need I can help with'] ? '<br>For: ' + esc(x['Types of need I can help with']) : '') + '</div><small>' + esc(x['Skills / job leads / connections']) + ' ' + esc(x['Notes']) + '</small></div>';
+      }).join('') : '<p>No helpers yet.</p>');
+    }).withFailureHandler(function (e) { box.textContent = e.message; }).teamHelpers(PIN);
+  }
+  (function mcWait() { if (document.getElementById('desk').style.display === 'grid') mcLoad(); else setTimeout(mcWait, 1000); })();
 </script>
 </body>
 </html>
