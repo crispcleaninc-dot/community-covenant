@@ -69,8 +69,33 @@
     '@media (prefers-reduced-motion: reduce){#mcTicker .run span{animation:none;padding-left:12px;white-space:normal}}';
   document.head.appendChild(css);
 
+  /* ---------- keep what they typed (Dec 25 2026) ----------
+   * Leaving for Messenger, a phone Back tap, switching tabs or a page reload used to empty the form.
+   * Answers are now kept on THIS phone only (7 days), put back when the form opens, and erased once sent. */
+  var DKEY = 'ccNeedDraft', DDAYS = 7;
+  function draftAll() { try { return JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return {}; } }
+  function draftSave() {
+    var body = $('mcBody'); if (!body || (tab !== 'need' && tab !== 'help')) return;
+    var d = { at: Date.now(), f: {}, c: {} }, any = false;
+    Array.prototype.forEach.call(body.querySelectorAll('input[id],textarea[id],select[id]'), function (e) {
+      if (e.type === 'file') return;
+      if (e.type === 'checkbox') { d.f[e.id] = e.checked; if (e.checked) any = true; return; }
+      d.f[e.id] = e.value; if (String(e.value).trim()) any = true;
+    });
+    Array.prototype.forEach.call(body.querySelectorAll('.chips[id]'), function (b) { d.c[b.id] = picked(b.id); if (d.c[b.id].length) any = true; });
+    var all = draftAll(); if (any) all[tab] = d; else delete all[tab];
+    try { localStorage.setItem(DKEY, JSON.stringify(all)); } catch (e) {}
+  }
+  function draftClear(t) { var all = draftAll(); delete all[t]; try { localStorage.setItem(DKEY, JSON.stringify(all)); } catch (e) {} }
+  function draftRestore() {
+    var d = draftAll()[tab]; if (!d) return;
+    if (Date.now() - d.at > DDAYS * 864e5) { draftClear(tab); return; }
+    Object.keys(d.f || {}).forEach(function (id) { var e = $(id); if (!e) return; if (e.type === 'checkbox') e.checked = !!d.f[id]; else if (d.f[id]) e.value = d.f[id]; });
+    Object.keys(d.c || {}).forEach(function (id) { var box = $(id); if (!box) return; Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) { if (d.c[id].indexOf(b.getAttribute('data-v')) !== -1) b.classList.add('on'); }); });
+  }
+
   /* ---------- the sheet ---------- */
-  var tab = 'need', board = null;
+  var tab = 'need', board = null, sent = {};
   function chips(id, list, multi) {
     return '<div class="chips" id="' + id + '" data-multi="' + (multi ? 1 : 0) + '">' + list.map(function (t) { return '<button type="button" data-v="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
   }
@@ -95,6 +120,7 @@
   function needForm() {
     return '<div class="card"><h3>I have a need</h3>' +
       '<div class="hint">Tell us exactly what is needed so we can pray, look for help where you live, and, when we can, pay the bill straight to the provider. Only the Community Covenant team sees these answers. The public board shows only the <i>type</i> of need, never your name or story.</div>' +
+      '<div class="hint" style="margin-top:8px"><b>You do not need to join or sign in.</b> Your answers stay on this phone while you type, so you can leave and come back.</div>' +
       contactFields('mn') +
       '<label>What kind of need?</label>' + chips('mnType', TYPES, false) +
       '<label for="mnWhat">What exactly is needed?</label><textarea id="mnWhat" placeholder="Example: my mum needs treatment for kidney stones at the county hospital"></textarea>' +
@@ -118,6 +144,7 @@
   function helpForm() {
     return '<div class="card"><h3>I want to help</h3>' +
       '<div class="hint">Thank you for being a destiny helper. The team matches verified needs with people who can help, and pays providers directly when possible, so your gift goes where it is meant to go.</div>' +
+      '<div class="hint" style="margin-top:8px"><b>You do not need to join or sign in.</b> Your answers stay on this phone while you type, so you can leave and come back.</div>' +
       contactFields('mh') +
       '<label>How can you help? (pick all that fit)</label>' + chips('mhWays', WAYS, true) +
       '<label>Which kinds of need? (optional)</label>' + chips('mhTypes', TYPES, true) +
@@ -180,6 +207,7 @@
       run('needSubmit', [f, proof], function (r) {
         btn.disabled = false;
         if (r && r.success) {
+          draftClear('need'); sent.need = true;
           out.innerHTML = 'Received. Your reference is <b>' + esc(r.ref) + '</b>. The team will pray, review your need and reach out. ' +
             'For prayer with the whole community right away, post a prayer request in <a href="' + GROUP_URL + '" target="_blank" rel="noopener">Faith and Findings Forum</a> (leave out private details).' +
             (r.crisis ? '<div class="warn">You are not alone. If you are thinking about ending your life or are in danger, call or text 988 (US) or your local emergency number right now. A person from our team is being told.</div>' : '');
@@ -195,7 +223,7 @@
     if (!f.ways.length) { out.textContent = 'Pick at least one way you can help.'; return; }
     var btn = $('mhGo'); btn.disabled = true; out.textContent = 'Sending\u2026';
     run('helperSubmit', [f], function (r) {
-      btn.disabled = false;
+      btn.disabled = false; if (r && r.success) { draftClear('help'); sent.help = true; }
       out.textContent = (r && r.success) ? 'Thank you. The team will reach out when there is a verified need you can help with. "Bear ye one another\u2019s burdens" (Galatians 6:2).' : ((r && r.message) || 'Could not send. Please try again.');
     });
   }
@@ -203,7 +231,7 @@
     var body = $('mcBody'); if (!body) return;
     Array.prototype.forEach.call(document.querySelectorAll('#mcSheet .tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tab); });
     body.innerHTML = tab === 'need' ? needForm() : tab === 'help' ? helpForm() : boardView();
-    wireChips(body);
+    wireChips(body); sent[tab] = false; draftRestore();
     if (tab === 'need') $('mnGo').addEventListener('click', sendNeed);
     if (tab === 'help') $('mhGo').addEventListener('click', sendHelp);
     if (tab === 'board') { paintBoard(); loadBoard(); }
@@ -218,12 +246,22 @@
         '<div id="mcBody"></div></div>';
       document.body.appendChild(sh);
       $('mcClose').addEventListener('click', close);
+      var keep = function () { if (!sent[tab]) draftSave(); };
+      sh.addEventListener('input', function () { sent[tab] = false; keep(); });
+      sh.addEventListener('change', keep);
+      sh.addEventListener('click', function (e) { if (e.target.closest('.chips button')) { sent[tab] = false; setTimeout(keep, 0); } });
+      window.addEventListener('pagehide', function () { if (sh.classList.contains('on')) keep(); });
+      window.addEventListener('popstate', function () { if (sh.classList.contains('on')) hide(); });
       sh.querySelector('.tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { tab = b.getAttribute('data-t'); paint(); sh.scrollTop = 0; } });
     }
     if (t) tab = t;
+    var was = sh.classList.contains('on');
     sh.classList.add('on'); sh.scrollTop = 0; paint();
+    /* phone Back closes this sheet instead of leaving the app */
+    if (!was) try { history.pushState({ mcSheet: 1 }, '', location.href); } catch (e) {}
   }
-  function close() { var sh = $('mcSheet'); if (sh) sh.classList.remove('on'); }
+  function hide() { var sh = $('mcSheet'); if (sh) sh.classList.remove('on'); }
+  function close() { hide(); try { if (history.state && history.state.mcSheet) history.back(); } catch (e) {} }
 
   /* ---------- home screen: button + ticker ---------- */
   function tickerText() {
