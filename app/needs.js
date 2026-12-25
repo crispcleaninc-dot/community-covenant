@@ -154,18 +154,23 @@
   if (!known(lang)) { var nl = String(navigator.language || 'en'); lang = known(nl.slice(0, 2)) && /^(sw|fr|es)/.test(nl) ? nl.slice(0, 2) : 'en'; }
   function wxLoad(l) { try { var k = JSON.parse(localStorage.getItem('ccNeedWords_' + l) || 'null'); return k && k.n === Object.keys(W).length ? k.w : null; } catch (e) { return null; } }
   if (!/^(en|sw|fr|es)$/.test(lang)) { wx = wxLoad(lang) || {}; if (!Object.keys(wx).length) lang = 'en'; }
-  function L(s) { var i = { sw: 0, fr: 1, es: 2 }[lang]; return i !== undefined ? (W[s] ? W[s][i] : s) : (wx[s] || s); }
+  function L(s) { if (lang === 'en') return s; var i = { sw: 0, fr: 1, es: 2 }[lang]; return i !== undefined ? (W[s] ? W[s][i] : s) : (wx[s] || s); }
   function setLang(l, cb) {
     var go = function () { lang = l; try { localStorage.setItem('ccNeedLang', l); } catch (e) {} micLang(); cb(true); };
     if (/^(en|sw|fr|es)$/.test(l)) return go();
     var have = wxLoad(l); if (have) { wx = have; return go(); }
     var keys = Object.keys(W);
-    run('needWords', [l, keys], function (r) {
-      if (!r || !r.success || !r.words || r.words.length !== keys.length) return cb(false);
-      wx = {}; keys.forEach(function (k, i) { wx[k] = r.words[i]; });
-      try { localStorage.setItem('ccNeedWords_' + l, JSON.stringify({ n: keys.length, w: wx })); } catch (e) {}
-      go();
-    }, function () { cb(false); });
+    var got = [], tries = 0, done = false, end = function (ok) { if (!done) { done = true; cb(ok); } }; /* small groups, up to 3 tries each: the free translation service limits how fast it is asked */
+    (function part() {
+      var some = keys.slice(got.length, got.length + 25);
+      if (!some.length) {
+        wx = {}; keys.forEach(function (k, i) { wx[k] = got[i]; });
+        try { localStorage.setItem('ccNeedWords_' + l, JSON.stringify({ n: keys.length, w: wx })); } catch (e) {}
+        done = true; return go();
+      }
+      var again = function () { if (++tries > 2) return end(false); setTimeout(part, 1500 * tries); };
+      run('needWords', [l, some], function (r) { if (!r || !r.success || !r.words || r.words.length !== some.length) return again(); tries = 0; got = got.concat(r.words); part(); }, again);
+    })();
   }
   function micLang() { window.ccMicLang = SPEAK[lang] === undefined ? '' : SPEAK[lang]; }
 
