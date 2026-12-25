@@ -50,3 +50,8 @@ Additive add-on: `app/visitors.js` + `server/CovenantVisitors.gs` (after Covenan
 - Sheet: Covenant — Visitors ("At a glance" tab is live). Team Summary gets a Visitors tab each morning.
 
 Additive add-on (Dec 25 2026): `app/needs.js` + `server/CovenantNeeds.gs` — Member Connector ("I have a need" / "I want to help" / public Needs board + home ticker; answers private to the team, board shows counts by type only; Team Desk has a Member Connector card). `server/CovenantNeeds.gs` goes after CovenantConnect.gs and CovenantPrefs.gs in the Apps Script project. `app/home.js` — simpler home screen: "Start here" (4 choices) + "More ways in" for every other button; nothing removed. sw v48.
+
+## Member Connector v2 (Dec 25 2026)
+- Fill out the need first; Send asks the person to join or sign in. New sign-ups are held as "Awaiting sign-up" and released by themselves once the email is verified (existing 5-minute timer).
+- Members get an email at each status change and one a day (from 9 AM Eastern) until Met or Closed. Script property NEED_UPDATES=OFF pauses the daily ones.
+- Team Desk: Approve, Assign (matched helpers), Need met, Close. The team gets one summary a day of what is waiting.

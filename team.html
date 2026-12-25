@@ -52,8 +52,9 @@
     <div class="card"><h2>Conversations</h2><div id="list" class="hint">Loading…</div>
       <button class="alt" onclick="refresh()">Refresh</button></div>
     <div class="card" id="mcCard" style="margin-top:14px"><h2>Member Connector</h2>
-      <div class="hint">Needs and helpers from the app. Private: only the team sees names, amounts and stories. The public board shows counts by type only. Pay the provider directly when you can.</div>
+      <div class="hint">Needs and helpers from the app. Private: only the team sees names, amounts and stories. The public board shows counts by type only. Pay the provider directly when you can. Approve, Assign and Need met email the member by themselves; daily updates are automatic.</div>
       <div style="margin:6px 0"><button class="alt" onclick="mcLoad()">Refresh needs</button> <button class="alt" onclick="mcHelpers()">Show helpers</button></div>
+      <div id="mcDone" role="status" style="font-weight:700;color:#3f6b2e"></div>
       <div id="mcList" class="hint">Loading…</div></div>
   </div>
   <div class="card">
@@ -116,13 +117,26 @@
 </script>
 <script>
   /* Member Connector (Dec 25 2026, additive): review needs, set status, record amount met, notes; see helpers. */
-  var MC_ST = ['New', 'Reviewing', 'Verified', 'Partly met', 'Met', 'Closed', 'URGENT'];
+  var MC_ST = ['New', 'Reviewing', 'Verified', 'Assigned', 'Partly met', 'Met', 'Closed', 'URGENT'];
+  /* v2: one-tap approvals. Each change emails the member by itself; daily updates are automatic until Met or Closed. */
+  function mcSteps(i, ref, st) {
+    var b = function (to, t) { return '<button onclick="mcStep(' + i + ',\'' + ref + '\',\'' + to + '\')">' + t + '</button> '; };
+    if (st === 'Awaiting sign-up') return '<div class="hint">Waiting for them to confirm their email. It moves to New by itself.</div>';
+    if (st === 'Met' || st === 'Closed') return '';
+    return (/^(New|Reviewing|URGENT)$/.test(st) ? b('Verified', 'Approve') : '') + b('Assigned', st === 'Assigned' ? 'Change who is helping' : 'Assign') + b('Met', 'Need met') + b('Closed', 'Close');
+  }
+  function mcStep(i, ref, to) {
+    var who = document.getElementById('mcH' + i).value.trim();
+    if (to === 'Assigned' && !who) { alert('First pick or type who is helping, in the box above the buttons.'); return; }
+    if (/^(Met|Closed)$/.test(to) && !confirm(to === 'Met' ? 'Mark this need as met and email the member?' : 'Close this request and email the member? You can add a message for them first.')) return;
+    document.getElementById('mcS' + i).value = to; mcSave(i, ref);
+  }
   function mcLoad() {
     var box = document.getElementById('mcList'); box.textContent = 'Loading…';
     google.script.run.withSuccessHandler(function (r) {
       var n = (r && r.needs) || [];
       box.innerHTML = n.length ? n.map(function (x, i) {
-        var st = x['Status'] || 'New';
+        var st = x['Status'] || 'New', hold = st === 'Awaiting sign-up';
         return '<div class="t"><b>' + esc(x['Type of need']) + ' &mdash; ' + esc(x['Name']) +
           (st === 'URGENT' ? '<span class="pill urg">URGENT</span>' : '<span class="pill new">' + esc(st) + '</span>') + (x['Signed in'] === 'yes' ? '<span class="pill ver">signed in</span>' : '') + '</b>' +
           '<small>' + esc(x['Ref']) + ' &middot; ' + when(x['Submitted']) + ' &middot; ' + esc(x['Email'] || '') + ' ' + esc(x['Phone / WhatsApp'] || '') + ' &middot; ' + esc(x['Country'] || '') + ' ' + esc(x['City / State'] || '') + '</small>' +
@@ -132,16 +146,21 @@
           '<br>Already asked: ' + esc(x['Already asked (family, church, programs)']) + '<br>Skills: ' + esc(x['Skills / work they can do']) + ' &middot; Pay to: ' + esc(x['Who to pay (provider)']) +
           '<br>Prayer: ' + esc(x['Prayer request']) + (x['Proof (bill/invoice photo)'] ? '<br><a href="' + esc(x['Proof (bill/invoice photo)']) + '" target="_blank" rel="noopener">See the bill / proof</a>' : '<br>No proof photo yet') +
           (x['Team notes'] ? '<br><i>Notes:</i> ' + esc(x['Team notes']) : '') + (x['Amount met'] ? '<br><b>Amount met:</b> ' + esc(x['Amount met']) : '') + '</small>' +
-          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><select id="mcS' + i + '" style="padding:8px;border-radius:10px;border:1px solid var(--border)">' + MC_ST.map(function (s) { return '<option' + (s === st ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
+          '<div class="hint" style="margin-top:6px">' + (x['Assigned to'] ? '<b>Helping:</b> ' + esc(x['Assigned to']) + '<br>' : '') + 'Emails sent to member: ' + esc(x['Emails sent'] || 0) + (x['Last emailed'] ? ', last ' + when(x['Last emailed']) : '') + (x['Daily emails'] === 'stopped' ? ' (they stopped daily updates)' : '') + '</div>' +
+          '<input id="mcH' + i + '" list="mcL' + i + '" style="margin-top:6px" placeholder="Who is helping? Pick a match or type a name"' + (hold ? ' hidden' : '') + '><datalist id="mcL' + i + '">' + (x.matches || []).map(function (h) { return '<option value="' + esc(h.name + (h.email ? ' <' + h.email + '>' : '')) + '">' + esc(h.ways) + '</option>'; }).join('') + '</datalist>' +
+          (hold ? '' : '<div class="hint">' + (x.matches || []).length + ' helper(s) offered this kind of help</div>') +
+          '<input id="mcP' + i + '" style="margin-top:6px" placeholder="Message to the member (optional, goes in their email)"' + (hold ? ' hidden' : '') + '>' +
+          mcSteps(i, esc(x['Ref']), st) +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><select id="mcS' + i + '" style="padding:8px;border-radius:10px;border:1px solid var(--border)">' + (hold ? [st].concat(MC_ST) : MC_ST).map(function (s) { return '<option' + (s === st ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
           '<input id="mcA' + i + '" placeholder="Amount met" style="width:120px"><input id="mcN' + i + '" placeholder="Note (what was done, who paid)" style="flex:1;min-width:160px">' +
           '<button onclick="mcSave(' + i + ',\'' + esc(x['Ref']) + '\')">Save</button></div></div>';
       }).join('') : 'No needs yet.';
     }).withFailureHandler(function (e) { box.textContent = e.message; }).teamNeeds(PIN);
   }
   function mcSave(i, ref) {
-    google.script.run.withSuccessHandler(function (r) { if (r && r.success) mcLoad(); else alert((r && r.message) || 'Could not save.'); })
+    google.script.run.withSuccessHandler(function (r) { if (r && r.success) { mcLoad(); var t = (r.emailed ? 'Saved. The member was emailed.' : 'Saved.') + (r.helperTold ? ' The helper was emailed (type of need and reference only).' : ''); document.getElementById('mcDone').textContent = t; } else alert((r && r.message) || 'Could not save.'); })
       .withFailureHandler(function (e) { alert(e.message); })
-      .teamNeedUpdate(PIN, ref, document.getElementById('mcS' + i).value, document.getElementById('mcA' + i).value, document.getElementById('mcN' + i).value);
+      .teamNeedUpdate(PIN, ref, document.getElementById('mcS' + i).value, document.getElementById('mcA' + i).value, document.getElementById('mcN' + i).value, document.getElementById('mcH' + i).value, document.getElementById('mcP' + i).value);
   }
   function mcHelpers() {
     var box = document.getElementById('mcList'); box.textContent = 'Loading…';
