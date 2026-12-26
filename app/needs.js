@@ -5,12 +5,14 @@
  *                      them find income), who to pay (provider), prayer request, photo of the bill. PRIVATE: only the
  *                      Community Covenant team sees it (server sheet "Covenant — Needs").
  *  - I want to help  : pray, give, job leads, skills, connections, visit/call; which kinds of need (sheet "Covenant — Helpers").
- *  - Needs board     : PUBLIC counts by type, plus (only if the member says yes) screen name, age, town, type and amount,
+ *  - Needs board     : PUBLIC counts by type, plus (only if the member says yes) screen name, age range, country, type and amount,
  *                      shown in the currency of the person in need and of the person looking. Never a real name or story.
  *                      v3: identity, location and the bill are checked by the team before any help is given.
  *  - Ticker          : a one-line scrolling board on the home screen ("Needs placed 12 · Needs met 5 · Medical · Rent ...").
  * Biblical frame shown in the sheet: Acts 4:35, Acts 6:3, 1 Tim 5:4,8, 2 Thess 3:10, 2 Cor 8:21, Psalm 121:1-2.
  * v2 (Dec 25 2026): fill out the need first; at Send the person joins (free) or signs in. Status emails follow automatically.
+ * v5 (Dec 26 2026): the public board shows the country only (never the town) and an age range; new screens with pictures: photo header, photo tiles
+ *                    for each kind of need, bill photo preview, needs shown as cards with "I can help with this". Nothing removed.
  * v4 (Dec 25 2026): 20 languages, one question at a time, voice message, and help from the team to fill it out.
  * Server: server/CovenantNeeds.gs (needWords, needInvite, needSubmit, helperSubmit, needsBoard, myNeeds). Opens from the home screen and #connector link. */
 (function () {
@@ -102,7 +104,10 @@
     'What should we pray for?': ['Tuombe kwa ajili ya nini?', 'Pour quoi devons-nous prier ?', '\u00BFPor qu\u00E9 debemos orar?'],
     'I understand: the team prays first, reviews every need, checks my identity, my location and proof of the need before any help is given, and pays the provider directly when possible. Help depends on what God provides through the members and is not promised. The team may also point me to help where I live.': ['Naelewa: timu huomba kwanza, hukagua kila hitaji, huhakikisha utambulisho wangu, mahali ninapoishi na uthibitisho wa hitaji kabla ya msaada wowote kutolewa, na humlipa mtoa huduma moja kwa moja inapowezekana. Msaada unategemea kile Mungu anachotoa kupitia wanachama, na hauahidiwi. Timu pia inaweza kunielekeza kwa msaada ulio karibu nami.', 'Je comprends : l\u2019\u00E9quipe prie d\u2019abord, examine chaque besoin, v\u00E9rifie mon identit\u00E9, mon lieu de vie et la preuve du besoin avant toute aide, et paie le fournisseur directement si possible. L\u2019aide d\u00E9pend de ce que Dieu donne par les membres et n\u2019est pas promise. L\u2019\u00E9quipe peut aussi m\u2019orienter vers une aide pr\u00E8s de chez moi.', 'Entiendo: el equipo ora primero, revisa cada necesidad, comprueba mi identidad, d\u00F3nde vivo y la prueba de la necesidad antes de dar ayuda, y paga directamente al proveedor si es posible. La ayuda depende de lo que Dios provee por medio de los miembros y no est\u00E1 prometida. El equipo tambi\u00E9n puede indicarme ayuda donde vivo.'],
     'Show my need on the public board.': ['Onyesha hitaji langu kwenye ubao wa umma.', 'Montrer mon besoin sur le tableau public.', 'Mostrar mi necesidad en el tablero p\u00FAblico.'],
-    'People will see a random screen name (like Lily-4821), my age, my town and country, the type of need and the amount. Never my name. If you leave this empty, only the count goes up.': ['Watu wataona jina la siri (kama Lily-4821), umri wangu, mji na nchi yangu, aina ya hitaji na kiasi. Kamwe si jina langu. Ukiacha wazi, idadi tu ndiyo itaongezeka.', 'Les gens verront un faux nom (comme Lily-4821), mon \u00E2ge, ma ville et mon pays, le type de besoin et le montant. Jamais mon nom. Si vous laissez vide, seul le nombre augmente.', 'La gente ver\u00E1 un nombre inventado (como Lily-4821), mi edad, mi ciudad y pa\u00EDs, el tipo de necesidad y la cantidad. Nunca mi nombre. Si lo deja vac\u00EDo, solo sube el n\u00FAmero.'],
+    'People will see a random screen name (like Lily-4821), my age range (like 30s), my country only, the type of need and the amount. Never my name or my town. If you leave this empty, only the count goes up.': ['Watu wataona jina la siri (kama Lily-4821), kundi la umri wangu (kama miaka 30 na zaidi), nchi yangu tu, aina ya hitaji na kiasi. Kamwe si jina langu wala mji wangu. Ukiacha wazi, idadi tu ndiyo itaongezeka.', 'Les gens verront un faux nom (comme Lily-4821), ma tranche d\u2019\u00E2ge (comme la trentaine), mon pays seulement, le type de besoin et le montant. Jamais mon nom ni ma ville. Si vous laissez vide, seul le nombre augmente.', 'La gente ver\u00E1 un nombre inventado (como Lily-4821), mi rango de edad (como 30 a 39), solo mi pa\u00EDs, el tipo de necesidad y la cantidad. Nunca mi nombre ni mi ciudad. Si lo deja vac\u00EDo, solo sube el n\u00FAmero.'],
+    'Add a photo of the bill': ['Weka picha ya bili', 'Ajouter une photo de la facture', 'Agregar una foto de la factura'],
+    'Change photo': ['Badilisha picha', 'Changer la photo', 'Cambiar la foto'],
+    'Remove photo': ['Ondoa picha', 'Retirer la photo', 'Quitar la foto'],
     'Send my need to the team': ['Tuma hitaji langu kwa timu', 'Envoyer mon besoin \u00E0 l\u2019\u00E9quipe', 'Enviar mi necesidad al equipo'],
     'Sending\u2026': ['Inatuma\u2026', 'Envoi\u2026', 'Enviando\u2026'],
     'Please choose one.': ['Tafadhali chagua moja.', 'Choisissez une r\u00E9ponse.', 'Elija una.'],
@@ -234,6 +239,29 @@
     '#mcTicker .run span{display:inline-block;padding-left:100%;animation:mcScroll 28s linear infinite;font-size:.9em;color:#fff}' +
     '@keyframes mcScroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}' +
     '@media (prefers-reduced-motion: reduce){#mcTicker .run span{animation:none;padding-left:12px;white-space:normal}}';
+  css.textContent += /* v5 screens */
+    '#mcSheet .wrap{padding-top:0}#mcSheet .verse{margin:0 -16px 0;border-radius:0 0 26px 26px;min-height:210px;box-sizing:border-box;padding:22px 20px 44px;display:flex;flex-direction:column;justify-content:flex-end;background-color:#3d2b56;background-size:cover;background-position:center;font-size:1.3em;text-shadow:0 1px 8px rgba(0,0,0,.55)}' +
+    '#mcSheet .tabs{position:relative;margin:-28px 0 16px;background:#fffaf1;border-radius:18px;padding:5px;gap:4px;box-shadow:0 8px 24px rgba(61,43,86,.2)}#mcSheet .tabs button{border:0;background:none;min-height:50px;line-height:1.15}#mcSheet .tabs button.on{background:#3d2b56}' +
+    '#mcSheet.steps .verse{display:none}#mcSheet.steps .tabs{margin-top:12px}' +
+    '#mcSheet .card{border:0;border-radius:22px;padding:18px;box-shadow:0 4px 18px rgba(61,43,86,.09)}#mcSheet h3{font-size:1.75em;line-height:1.15}' +
+    '#mcSheet button:focus-visible,#mcSheet a:focus-visible,#mcSheet .upin:focus-visible+.lnk,#mcSheet input:focus,#mcSheet textarea:focus,#mcSheet select:focus{outline:3px solid #c9a961;outline-offset:1px}' +
+    '#mcSheet .way{display:flex;align-items:center;gap:14px;border-radius:18px;padding:14px;border:1px solid #eadfca;line-height:1.25}#mcSheet .way .wi{flex:none;width:48px;height:48px;border-radius:14px;background:#f6efe2;display:grid;place-items:center;font-size:1.4em}#mcSheet .way .go2{margin-inline-start:auto;font-size:1.6em;color:#c9a961}#mcSheet [dir=rtl] .go2{transform:scaleX(-1)}#mcSheet .way[data-w=easy] .wi{background:rgba(255,255,255,.16)}' +
+    '#mcSheet #mnType,#mcSheet #mhTypes{display:grid;grid-template-columns:1fr 1fr;gap:10px}#mcSheet .chips button.ph,#mcSheet .easy .chips button.ph{position:relative;height:104px;border:0;border-radius:18px;padding:0;overflow:hidden;background-color:#3d2b56;background-size:cover;background-position:center;color:#fff}' +
+    '#mcSheet .ph .tx{position:absolute;inset:0;display:flex;align-items:flex-end;padding:10px 12px;font-weight:700;font-size:1.05em;line-height:1.15;text-align:start;background:linear-gradient(180deg,rgba(43,28,66,.05) 20%,rgba(43,28,66,.88));text-shadow:0 1px 4px rgba(0,0,0,.6)}#mcSheet .chips .ph .ic{display:none}' +
+    '#mcSheet .chips button.ph.on{box-shadow:0 0 0 4px #c9a961}#mcSheet .chips button.ph.on::after{content:"\\2713";position:absolute;top:8px;inset-inline-end:8px;width:28px;height:28px;border-radius:50%;background:#c9a961;color:#2a2040;font-weight:700;display:grid;place-items:center;z-index:1}' +
+    '#mcSheet #mhWays{display:grid;grid-template-columns:1fr 1fr;gap:10px}#mcSheet #mhWays button{border-radius:16px;padding:14px 10px;font-weight:700;text-align:start;display:flex;align-items:center;gap:8px;line-height:1.2}#mcSheet #mhWays .ic{font-size:1.4em;margin:0}' +
+    '#mcSheet .qpic,#mcSheet .count{display:none}#mcSheet .easy .qpic{display:block;height:150px;border-radius:18px;background-color:#3d2b56;background-size:cover;background-position:center;margin-top:12px}#mcSheet .easy .count{display:block;text-align:end;font-weight:700;color:#7a5a1f;font-size:.9em;margin-top:6px}#mcSheet .sentok .qpic,#mcSheet .sentok .count{display:none!important}' +
+    '#mcSheet label.upl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:110px;border:2px dashed #c9a961;border-radius:18px;background:#fff;cursor:pointer;margin:4px 0 0;padding:14px;font-size:1em;text-align:center}#mcSheet .upl .pv{display:none;width:100%;height:220px;background:#f6efe2 center/contain no-repeat;border-radius:12px}#mcSheet .upl.has .pv{display:block}#mcSheet .upl.has{border-style:solid}#mcSheet .upin{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}' +
+    '#mcSheet .stats div{border-radius:18px;padding:14px 6px}#mcSheet .stats b{font-size:2.1em;line-height:1;font-variant-numeric:lining-nums}#mcSheet .stats span{letter-spacing:.5px}' +
+    '#mcSheet .kinds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}#mcSheet .kind{height:92px;border-radius:18px;background-color:#3d2b56;background-size:cover;background-position:center;position:relative;overflow:hidden;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:10px 12px;box-sizing:border-box;text-shadow:0 1px 4px rgba(0,0,0,.7);line-height:1.2;font-size:1rem}#mcSheet .kind::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(43,28,66,.1),rgba(43,28,66,.88))}#mcSheet .kind>*{position:relative}#mcSheet .kind span{font-size:.88em}' +
+    '#mcSheet .need{padding:0;border:0;border-radius:22px;overflow:hidden;box-shadow:0 4px 18px rgba(61,43,86,.14);margin-top:16px}#mcSheet .npic{height:140px;background-color:#3d2b56;background-size:cover;background-position:center;position:relative;display:flex;align-items:flex-end;padding:12px 16px;box-sizing:border-box}#mcSheet .npic::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(43,28,66,.05) 30%,rgba(43,28,66,.85))}#mcSheet .npic b{position:relative;color:#fff;font:600 1.6em "Cormorant Garamond",Georgia,serif;text-shadow:0 1px 6px rgba(0,0,0,.6)}' +
+    '#mcSheet .st{display:inline-block;border-radius:999px;padding:4px 12px;font-weight:700;font-size:.82rem}#mcSheet .npic .st{position:absolute;top:12px;inset-inline-end:12px}#mcSheet .s1{background:#f1d999;color:#3a2a10}#mcSheet .s2{background:#dbe7fb;color:#1f3b6b}#mcSheet .s3{background:#d9efd6;color:#1f5130}' +
+    '#mcSheet .nin{padding:14px 16px 16px}#mcSheet .nin .amt{font-size:1.6em;font-weight:700;color:#3d2b56;line-height:1.1}#mcSheet .who{margin-top:8px}#mcSheet .chk{margin-top:4px;color:#6b5c78;font-size:.92em}#mcSheet .chk.ok{color:#2f6b3f;font-weight:700}#mcSheet .bar{height:8px;border-radius:8px;background:#eadfca;overflow:hidden;margin:10px 0 4px}#mcSheet .bar i{display:block;height:100%;background:#c9a961}' +
+    '#mcSheet .ican{width:100%;border:0;border-radius:999px;background:#3d2b56;color:#fff;font:inherit;font-weight:700;padding:13px;margin-top:12px;cursor:pointer}' +
+    '#mcSheet .mreq{display:flex;gap:12px;padding:12px 0;border-top:1px solid #eadfca;line-height:1.45}#mcSheet .mp{flex:none;width:64px;height:64px;border-radius:14px;background:#3d2b56 center/cover}' +
+    '#mcSheet ul.how li{margin-bottom:8px}#mcSheet .credit{text-align:center;font-size:.8em;color:#6b5c78}' +
+    '#mcSheet.steps #mnMine{display:none}#mcSheet #mnIntro h3{margin-top:18px}#mcSheet .sum{background:none}' +
+    '@media(max-width:350px){#mcSheet #mhWays{grid-template-columns:1fr}}';
   document.head.appendChild(css);
 
   /* ---------- keep what they typed (Dec 25 2026) ----------
@@ -263,8 +291,13 @@
 
   /* ---------- the sheet ---------- */
   var tab = 'need', board = null, sent = {}, touched = false; /* touched: a blank form that was only opened must never erase saved answers */
+  /* ---------- pictures (v5): one fitting photo for each kind of need, each tab and each question (Unsplash, free license) ---------- */
+  var PIC = { 'Medical': '1536064479547-7ee40b74b807', 'Rent / housing': '1722487631997-cf1e0f92c2c4', 'Food': '1652262968340-b735524f9ae4', 'Utilities': '1763054759391-555f919e814b', 'School fees': '1503676260728-1c00da094a0b', 'Transport': '1641309664023-52a016965404', 'Loan / debt': '1611125832047-1d7ad1e8e48f', 'Funeral': '1523410917710-7a38d46c03a9', 'Work / income': '1612353318597-702ae55258cb', 'Other': '1447619297994-b829cc1ab44a',
+    need: '1623241461978-668ede250064', help: '1651372381086-9861c9c81db5', board: '1511632765486-a01980e01a18',
+    where: '1529003532648-93cc0f57b7eb', what: '1576560665905-28b4d4ea3380', amount: '1611125832047-1d7ad1e8e48f', due: '1494548162494-384bba4ab999', me: '1592598015799-35c84b09394c', work: '1612353318597-702ae55258cb', send: '1542323228-002ac256e7b8' };
+  function pic(k, w, h) { return 'background-image:url(https://images.unsplash.com/photo-' + (PIC[k] || PIC.Other) + '?auto=format&fit=crop&q=70&w=' + w + '&h=' + h + ')'; }
   function chips(id, list, multi, icons) {
-    return '<div class="chips" id="' + id + '" data-multi="' + (multi ? 1 : 0) + '">' + list.map(function (t) { return '<button type="button" data-v="' + esc(t) + '">' + (icons ? '<span class="ic" aria-hidden="true">' + (icons[t] || '') + '</span>' : '') + esc(tab === 'need' ? L(t) : t) + '</button>'; }).join('') + '</div>';
+    return '<div class="chips" id="' + id + '" data-multi="' + (multi ? 1 : 0) + '">' + list.map(function (t) { return '<button type="button" data-v="' + esc(t) + '"' + (PIC[t] ? ' class="ph" style="' + pic(t, 400, 260) + '"' : '') + '>' + (icons ? '<span class="ic" aria-hidden="true">' + (icons[t] || '') + '</span>' : '') + '<span class="tx">' + esc(tab === 'need' ? L(t) : t) + '</span></button>'; }).join('') + '</div>';
   }
   function picked(id) { return Array.prototype.map.call(document.querySelectorAll('#' + id + ' button.on'), function (b) { return b.getAttribute('data-v'); }); }
   function wireChips(root) {
@@ -285,7 +318,7 @@
       '<div><label for="' + pfx + 'City">City / State / County</label><input type="text" id="' + pfx + 'City"></div></div>';
   }
   function row(id, label, input) { return '<label for="' + id + '">' + esc(L(label)) + '</label>' + input; }
-  function q(name, ask, inner, help) { return '<section class="q" data-q="' + name + '">' + (ask ? '<h4 class="ask">' + esc(L(ask)) + ' <button type="button" class="hear" hidden>\uD83D\uDD0A ' + esc(L('Listen')) + '</button></h4>' : '') + (help ? '<p class="askhelp">' + esc(L(help)) + '</p>' : '') + inner + '</section>'; }
+  function q(name, ask, inner, help) { return '<section class="q" data-q="' + name + '">' + (PIC[name] || name === 'payee' ? '<div class="qpic" style="' + pic(name, 800, 300) + '"></div>' : '') + (ask ? '<h4 class="ask">' + esc(L(ask)) + ' <button type="button" class="hear" hidden>\uD83D\uDD0A ' + esc(L('Listen')) + '</button></h4>' : '') + (help ? '<p class="askhelp">' + esc(L(help)) + '</p>' : '') + inner + '</section>'; }
   var ICON = { 'Medical': '\uD83C\uDFE5', 'Rent / housing': '\uD83C\uDFE0', 'Food': '\uD83C\uDF5A', 'Utilities': '\uD83D\uDCA1', 'School fees': '\uD83C\uDF92', 'Transport': '\uD83D\uDE8C', 'Loan / debt': '\uD83D\uDCB3', 'Funeral': '\uD83D\uDD4A\uFE0F', 'Work / income': '\uD83D\uDD28', 'Other': '\u2795' };
   /* country name (as people type it) -> its currency, so nobody has to know the code */
   var COUNTRY = { 'Kenya': 'KES', 'Uganda': 'UGX', 'Tanzania': 'TZS', 'Rwanda': 'RWF', 'Burundi': 'BIF', 'Ethiopia': 'ETB', 'Somalia': 'SOS', 'South Sudan': 'SSP', 'DR Congo': 'CDF', 'Congo': 'XAF', 'Cameroon': 'XAF', 'Gabon': 'XAF', 'Chad': 'XAF', 'Nigeria': 'NGN', 'Ghana': 'GHS', 'Togo': 'XOF', 'Benin': 'XOF', 'Senegal': 'XOF', 'Mali': 'XOF', 'Niger': 'XOF', 'Burkina Faso': 'XOF', 'C\u00F4te d\u2019Ivoire': 'XOF', 'Guinea': 'GNF', 'Liberia': 'LRD', 'Sierra Leone': 'SLE', 'Gambia': 'GMD', 'Zambia': 'ZMW', 'Zimbabwe': 'USD', 'Malawi': 'MWK', 'Mozambique': 'MZN', 'Madagascar': 'MGA', 'Botswana': 'BWP', 'Namibia': 'NAD', 'South Africa': 'ZAR', 'Angola': 'AOA', 'Egypt': 'EGP', 'Morocco': 'MAD', 'Sudan': 'SDG', 'United States': 'USD', 'Canada': 'CAD', 'United Kingdom': 'GBP', 'France': 'EUR', 'Belgium': 'EUR', 'Germany': 'EUR', 'Spain': 'EUR', 'Italy': 'EUR', 'Portugal': 'EUR', 'Haiti': 'HTG', 'Jamaica': 'JMD', 'Dominican Republic': 'DOP', 'Trinidad and Tobago': 'TTD', 'Mexico': 'MXN', 'Guatemala': 'GTQ', 'Honduras': 'HNL', 'El Salvador': 'USD', 'Colombia': 'COP', 'Venezuela': 'VES', 'Peru': 'PEN', 'Ecuador': 'USD', 'Brazil': 'BRL', 'Argentina': 'ARS', 'India': 'INR', 'Pakistan': 'PKR', 'Bangladesh': 'BDT', 'Nepal': 'NPR', 'Sri Lanka': 'LKR', 'Philippines': 'PHP', 'China': 'CNY', 'Australia': 'AUD' };
@@ -295,10 +328,10 @@
       (/^(en|sw|fr|es)$/.test(lang) ? '' : '<p class="hint">' + esc(L('This language was translated by a computer. Some words may be wrong.')) + '</p>') + '<div id="mnLangMsg" class="hint" role="status"></div></div>';
   }
   function intro() {
-    return '<div class="card" id="mnIntro">' + langBar() + '<h3>' + esc(L('How do you want to do this?')) + '</h3>' +
-      '<button type="button" class="way" data-w="easy">\uD83D\uDC47 ' + esc(L('One question at a time (easiest)')) + '</button>' +
-      '<button type="button" class="way" data-w="full">\uD83D\uDCC4 ' + esc(L('See the whole form')) + '</button>' +
-      '<button type="button" class="way" data-w="help">\uD83E\uDD1D ' + esc(L('I need someone to help me fill it out')) + '</button>' +
+    return '<div data-illo="1" class="card" id="mnIntro">' + langBar() + '<h3>' + esc(L('How do you want to do this?')) + '</h3>' +
+      '<button type="button" class="way" data-w="easy"><span class="wi" aria-hidden="true">\uD83D\uDC47</span><span>' + esc(L('One question at a time (easiest)')) + '</span><span class="go2" aria-hidden="true">\u203A</span></button>' +
+      '<button type="button" class="way" data-w="full"><span class="wi" aria-hidden="true">\uD83D\uDCC4</span><span>' + esc(L('See the whole form')) + '</span><span class="go2" aria-hidden="true">\u203A</span></button>' +
+      '<button type="button" class="way" data-w="help"><span class="wi" aria-hidden="true">\uD83E\uDD1D</span><span>' + esc(L('I need someone to help me fill it out')) + '</span><span class="go2" aria-hidden="true">\u203A</span></button>' +
       '<div id="mnAskHelp" hidden><p>' + esc(L('You can hand this phone to someone you trust, or a person on our team can fill it out for you. Send us these five things in a message:')) + '</p><ol>' +
       ['Your name and email', 'Your country and town', 'What you need', 'How much money, and by what date', 'Who must be paid'].map(function (x) { return '<li>' + esc(L(x)) + '</li>'; }).join('') + '</ol><a class="go golink" href="../chat.html">' + esc(L('Message our team')) + '</a></div>' +
       '<p class="hint">' + esc(L('You can write in your own language. We translate it for our team.')) + ' ' + esc(L('Your answers stay on this phone while you type. You can stop and come back.')) + '</p></div>';
@@ -306,8 +339,8 @@
   function needForm() {
     var u = user() || {}, T = function (s) { return esc(L(s)); };
     var txt = function (id, extra) { return '<input type="text" id="' + id + '"' + (extra || '') + '>'; }, num = function (id, extra) { return '<input type="number" id="' + id + '" inputmode="decimal" min="0" step="any"' + (extra || '') + '>'; };
-    return '<div id="mnMine"></div>' + (mode ? '' : intro()) + '<div class="card' + (mode === 'easy' ? ' easy' : '') + '" id="mnCard"' + (mode ? '' : ' hidden') + '>' + (mode ? langBar() : '') +
-      '<div class="prog"><i></i></div><div class="fullonly"><h3>' + T('I have a need') + '</h3>' +
+    return '<div id="mnMine"></div>' + (mode ? '' : intro()) + '<div data-illo="1" class="card' + (mode === 'easy' ? ' easy' : '') + '" id="mnCard"' + (mode ? '' : ' hidden') + '>' + (mode ? langBar() : '') +
+      '<div class="prog"><i></i></div><div class="count" id="mnCount"></div><div class="fullonly"><h3>' + T('I have a need') + '</h3>' +
       '<div class="hint">' + T('Tell us exactly what is needed so we can pray, look for help where you live, and, when we can, pay the bill straight to the provider. Only the Community Covenant team sees these answers. The public board never shows your name, contact details or story.') + '</div>' +
       '<div class="hint" style="margin-top:8px">' + T('Before you can receive help, the team must check who you are, where you live, and the bill or other proof of the need. When help comes, we pay the provider directly when possible, or ask for the receipt. Please do not upload a picture of your ID here.') + '</div>' +
       '<div class="hint" style="margin-top:8px"><b>' + T('Fill this out first. When you press Send, you will join Community Covenant (free) or sign in, so we can email you a status update every day.') + '</b> ' + T('Your answers stay on this phone while you type. You can stop and come back.') + '</div></div>' +
@@ -321,12 +354,12 @@
       q('extra', '', '<label>' + T('Will it grow if it isn\u2019t paid? (late fees, interest, daily hospital charges)') + '</label>' + chips('mnGrows', ['Yes', 'No', 'Not sure'], false) + row('mnGrowsHow', 'If yes, how much and how often?', txt('mnGrowsHow')) +
         '<div class="two"><div>' + row('mnHouse', 'People in your household', '<input type="number" id="mnHouse" inputmode="numeric" min="1">') + '</div><div>' + row('mnIncome', 'Monthly income (any)', txt('mnIncome', ' placeholder="' + T('0 is okay') + '"')) + '</div></div>' +
         row('mnAsked', 'Who have you already asked? (family, church, chama, government or health programs)', '<textarea id="mnAsked"></textarea>')) +
-      q('payee', 'Who must be paid?', row('mnPayee', 'Who would be paid? (hospital, landlord, school, lender)', txt('mnPayee')) + row('mnProof', 'Photo of the bill, invoice or notice', '<input type="file" id="mnProof" accept="image/*">')) +
+      q('payee', 'Who must be paid?', row('mnPayee', 'Who would be paid? (hospital, landlord, school, lender)', txt('mnPayee')) + row('mnProof', 'Photo of the bill, invoice or notice', '<label class="upl" for="mnProof" id="mnUp"><span class="pv"></span><b>\uD83D\uDCF7 ' + T('Add a photo of the bill') + '</b></label><input type="file" id="mnProof" accept="image/*" class="upin"><button type="button" class="lnk" id="mnUpDel" hidden>' + T('Remove photo') + '</button>')) +
       q('me', 'Who are you?', row('mnName', 'Your name', '<input type="text" id="mnName" autocomplete="name" value="' + esc(u.name || '') + '">') + row('mnEmail', 'Email', '<input type="email" id="mnEmail" autocomplete="email" autocapitalize="none" value="' + esc(u.email || '') + '">') + row('mnPhone', 'Phone / WhatsApp', '<input type="tel" id="mnPhone" autocomplete="tel">'), 'We send news about your request to this email.') +
       q('work', 'Work and prayer', row('mnJob', 'Do you work? What do you do?', txt('mnJob')) + row('mnSkills', 'What work can you do? (so we can look for income for you)', txt('mnSkills', ' placeholder="' + T('Example: cooking, hair, driving, teaching') + '"')) + row('mnPrayer', 'What should we pray for?', '<textarea id="mnPrayer"></textarea>'), 'You can skip this. It helps us look for work for you and pray with you.') +
       q('send', 'Check and send', '<div id="mnSum"></div><div class="presend"><p class="easyonly hint">' + T('Before you can receive help, the team must check who you are, where you live, and the bill or other proof of the need. When help comes, we pay the provider directly when possible, or ask for the receipt. Please do not upload a picture of your ID here.') + '</p>' +
         '<label class="agree"><input type="checkbox" id="mnAgree"><span>' + T('I understand: the team prays first, reviews every need, checks my identity, my location and proof of the need before any help is given, and pays the provider directly when possible. Help depends on what God provides through the members and is not promised. The team may also point me to help where I live.') + '</span></label>' +
-        '<label class="agree"><input type="checkbox" id="mnBoard"><span><b>' + T('Show my need on the public board.') + '</b> ' + T('People will see a random screen name (like Lily-4821), my age, my town and country, the type of need and the amount. Never my name. If you leave this empty, only the count goes up.') + '</span></label></div>' +
+        '<label class="agree"><input type="checkbox" id="mnBoard"><span><b>' + T('Show my need on the public board.') + '</b> ' + T('People will see a random screen name (like Lily-4821), my age range (like 30s), my country only, the type of need and the amount. Never my name or my town. If you leave this empty, only the count goes up.') + '</span></label></div>' +
         '<button type="button" class="go" id="mnGo">' + T('Send my need to the team') + '</button><div class="out" id="mnOut" role="status"></div>') +
       '<div class="nav"><button type="button" id="mnBack">\u2039 ' + T('Back') + '</button><button type="button" id="mnSkip">' + T('Skip') + '</button><button type="button" id="mnNext">' + T('Next') + ' \u203A</button></div><div id="mnStepMsg" class="out" role="status"></div>' +
       '<button type="button" class="lnk" id="mnMode">' + T(mode === 'easy' ? 'See the whole form' : 'One question at a time (easiest)') + '</button></div>';
@@ -343,6 +376,8 @@
     $('mnBack').style.visibility = step ? '' : 'hidden'; $('mnSkip').style.display = CANSKIP[name] ? '' : 'none'; $('mnNext').style.display = name === 'send' ? 'none' : ''; $('mnStepMsg').textContent = '';
     if (name === 'amount' && !v('mnCur')) $('mnCur').value = curOf(v('mnCountry'));
     if (name === 'send') summary();
+    $('mnCount').textContent = (step + 1) + ' / ' + STEPS.length;
+    if (name === 'payee') card.querySelector('[data-q=payee] .qpic').style.cssText = pic(picked('mnType')[0] || 'Other', 800, 300);
     var sh = $('mcSheet'); if (sh) sh.scrollTop = Math.max(0, card.offsetTop - 70);
   }
   function summary() {
@@ -399,7 +434,14 @@
       b.hidden = false; b.onclick = function () { var s = b.closest('.q'), t = [s.querySelector('.ask').firstChild.textContent].concat(Array.prototype.map.call(s.querySelectorAll('.askhelp,label:not(.fullonly):not(.agree)'), function (x) { return x.textContent; })).join('. '), sp = new SpeechSynthesisUtterance(t); sp.voice = vo; sp.lang = vo.lang; sp.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(sp); };
     });
   }
+  function billPic() { /* show the bill photo they picked, so they can see it is the right one */
+    var f = ($('mnProof').files || [])[0], up = $('mnUp'), pv = up.querySelector('.pv');
+    up.classList.toggle('has', !!f); $('mnUpDel').hidden = !f; pv.style.backgroundImage = '';
+    up.querySelector('b').textContent = '\uD83D\uDCF7 ' + L(f ? 'Change photo' : 'Add a photo of the bill');
+    if (f) { var rd = new FileReader(); rd.onload = function () { pv.style.backgroundImage = 'url("' + rd.result + '")'; }; rd.readAsDataURL(f); }
+  }
   function wireNeed(body) {
+    $('mnProof').addEventListener('change', billPic); $('mnUpDel').addEventListener('click', function () { $('mnProof').value = ''; billPic(); });
     $('mnGo').addEventListener('click', sendNeed); mine();
     $('mnLang').addEventListener('change', function () {
       var l = this.value, m = $('mnLangMsg'); m.textContent = '\u2026'; if (touched) draftSave();
@@ -419,21 +461,22 @@
     Array.prototype.forEach.call(document.querySelectorAll('#mcSheet .tabs button'), function (b) { b.textContent = L(t[b.getAttribute('data-t')]); });
     if ($('mcClose')) $('mcClose').textContent = '\u2039 ' + L('Back');
   }
+  var WICON = { 'Pray': '\uD83D\uDE4F', 'Give money': '\uD83D\uDC9B', 'Job leads / work': '\uD83D\uDCBC', 'Skills / services': '\uD83D\uDEE0\uFE0F', 'Connections / referrals': '\uD83D\uDD17', 'Visit or call': '\uD83D\uDCDE' };
   function helpForm() {
-    return '<div class="card"><h3>I want to help</h3>' +
+    return '<div data-illo="1" class="card"><h3>I want to help</h3>' +
       '<div class="hint">Thank you for being a destiny helper. The team matches verified needs with people who can help, and pays providers directly when possible, so your gift goes where it is meant to go.</div>' +
       '<div class="hint" style="margin-top:8px"><b>You do not need to join or sign in.</b> Your answers stay on this phone while you type, so you can leave and come back.</div>' +
       contactFields('mh') +
-      '<label>How can you help? (pick all that fit)</label>' + chips('mhWays', WAYS, true) +
+      '<label>How can you help? (pick all that fit)</label>' + chips('mhWays', WAYS, true, WICON) +
       '<label>Which kinds of need? (optional)</label>' + chips('mhTypes', TYPES, true) +
       '<label for="mhSkills">Skills, job leads or connections you can share</label><textarea id="mhSkills"></textarea>' +
       '<label for="mhNotes">Anything else?</label><textarea id="mhNotes"></textarea>' +
       '<button type="button" class="go" id="mhGo">Send my offer to the team</button><div class="out" id="mhOut" role="status"></div></div>';
   }
   function boardView() {
-    return '<div class="card"><h3>Needs board</h3><div class="hint">What God is doing through this community. Each person has a random screen name. Real names and stories are never shown.</div>' +
+    return '<div data-illo="1" class="card"><h3>Needs board</h3><div class="hint">What God is doing through this community. Each person has a random screen name. Real names and stories are never shown.</div>' +
       '<div id="mcBoard" class="hint" style="margin-top:10px">Loading\u2026</div></div>' +
-      '<div class="card"><h3>How it works</h3><ul class="how">' +
+      '<div data-illo="1" class="card"><h3>How it works</h3><ul class="how">' +
       '<li><b>Measured need.</b> "Distribution was made unto every man according as he had need" (Acts 4:35). We ask for the exact amount and the bill.</li>' +
       '<li><b>Checked first.</b> Before anyone receives help, the team checks their identity, their location and the bill. The money goes to the provider when possible, or we ask for the receipt.</li>' +
       '<li><b>Appointed people.</b> Like the seven "of honest report" in Acts 6:3, a small team reviews each need.</li>' +
@@ -445,9 +488,10 @@
   function paintBoard() {
     var box = $('mcBoard'); if (!box) return;
     if (!board || !board.success) { box.textContent = board ? 'The board will fill in as needs are placed and met. Check back soon.' : 'Loading\u2026'; return; }
-    var rows = TYPES.map(function (t) { var b = board.byType[t] || { placed: 0, met: 0 }; return b.placed ? '<tr><td>' + esc(t) + '</td><td>' + b.placed + '</td><td>' + b.met + '</td></tr>' : ''; }).join('');
+    var rows = TYPES.map(function (t) { var b = board.byType[t] || { placed: 0, met: 0 }; return b.placed ? '<div class="kind" style="' + pic(t, 400, 240) + '"><b>' + esc(t) + '</b><span>' + b.placed + ' placed \u00B7 ' + b.met + ' met</span></div>' : ''; }).join('');
     box.innerHTML = '<div class="stats"><div><b>' + board.placed + '</b><span>Placed</span></div><div><b>' + board.inProgress + '</b><span>In progress</span></div><div><b>' + board.met + '</b><span>Met</span></div></div>' +
-      (rows ? '<table><tr><th>Type</th><th>Placed</th><th>Met</th></tr>' + rows + '</table>' : '<div>No needs placed yet. Be the first to declare a need or offer to help.</div>') + linesHtml();
+      (rows ? '<div class="kinds">' + rows + '</div>' : '<div>No needs placed yet. Be the first to declare a need or offer to help.</div>') + linesHtml();
+    Array.prototype.forEach.call(box.querySelectorAll('.ican'), function (b) { b.addEventListener('click', function () { var x = board.lines[Number(b.getAttribute('data-i'))]; if (x) offer(x); }); });
     if ($('mcCur')) $('mcCur').addEventListener('change', function () { try { localStorage.setItem('ccMyCur', this.value); } catch (e) {} paintBoard(); paintTicker(); });
   }
   /* ---------- both currencies (v3): the need in its own currency and in the money of the person looking ---------- */
@@ -468,14 +512,24 @@
       paintBoard(); paintTicker();
     }).catch(function () {});
   }
+  function who(x) { return !x.age ? '' : /s$/.test(x.age) ? 'in their ' + x.age : /^\d/.test(x.age) ? 'age ' + x.age : x.age; }
+  function offer(x) { /* from a need on the board to the help form, with the type and screen name filled in */
+    tab = 'help'; paint();
+    Array.prototype.forEach.call(document.querySelectorAll('#mhTypes button'), function (b) { if (b.getAttribute('data-v') === x.type) b.classList.add('on'); });
+    var n = $('mhNotes'), line = 'I can help ' + x.name + ' (' + x.type + ').'; if (n.value.indexOf(x.name) < 0) n.value = (n.value ? n.value + '\n' : '') + line;
+    touched = true; draftSave(); $('mcSheet').scrollTop = 0;
+  }
   function linesHtml() {
     var L = (board && board.lines) || []; if (!L.length) return '';
     return '<label for="mcCur">Show amounts in my currency too</label><select id="mcCur">' + CURS.concat(CURS.indexOf(myCur()) < 0 ? [myCur()] : []).map(function (c) { return '<option' + (c === myCur() ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
-      L.map(function (x) {
-        var o = other(x);
-        return '<div class="need"><b>' + esc(x.name) + '</b>' + (x.age ? ' \u00B7 ' + (/^\d/.test(x.age) ? 'age ' : '') + esc(x.age) : '') + (x.place ? ' \u00B7 ' + esc(x.place) : '') +
-          '<div class="amt">' + esc(x.type) + (x.amount ? ': <b>' + esc(money(x.amount, code(x.cur) || 'USD')) + '</b>' + (o ? ' <span class="hint">(' + esc(o) + ')</span>' : '') : '') + '</div>' +
-          '<span class="hint">' + esc(x.status) + (x.got ? ', ' + esc(money(x.got, code(x.cur) || 'USD')) + ' met so far' : '') + ' \u00B7 ' + (x.checked ? '\u2713 Identity, location and need checked' : 'Not checked yet') + '</span></div>';
+      L.map(function (x, i) {
+        var o = other(x), pc = x.amount && x.got ? Math.min(100, Math.round(x.got / x.amount * 100)) : 0;
+        return '<div class="need"><div class="npic" style="' + pic(x.type, 800, 300) + '"><span class="st s' + (x.status === 'Met' ? 3 : x.status === 'Placed' ? 1 : 2) + '">' + esc(x.status) + '</span><b>' + esc(x.type) + '</b></div><div class="nin">' +
+          (x.amount ? '<div class="amt">' + esc(money(x.amount, code(x.cur) || 'USD')) + '</div>' + (o ? '<div class="hint">' + esc(o) + '</div>' : '') : '') +
+          '<div class="who"><b>' + esc(x.name) + '</b>' + [who(x), x.place].filter(String).map(function (t) { return ' \u00B7 ' + esc(t); }).join('') + '</div>' +
+          (x.got ? '<div class="bar"><i style="width:' + pc + '%"></i></div><div class="hint">' + esc(money(x.got, code(x.cur) || 'USD')) + ' met so far</div>' : '') +
+          '<div class="chk' + (x.checked ? ' ok' : '') + '">' + (x.checked ? '\u2713 Identity, location and need checked' : 'Not checked yet') + '</div>' +
+          (x.status === 'Met' ? '' : '<button type="button" class="ican" data-i="' + i + '">I can help with this</button>') + '</div></div>';
       }).join('') + '<div class="hint" style="margin-top:8px">Converted amounts are estimates. <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></div>';
   }
   function loadBoard(cb) {
@@ -609,7 +663,7 @@
     var u = user(), box = $('mnMine'); if (!box || !u || !u.token) return;
     run('myNeeds', [u.token], function (r) {
       var n = (r && r.needs) || [], b = $('mnMine'); if (!b || !n.length) return;
-      b.innerHTML = '<div class="card"><h3>' + esc(L('My requests')) + '</h3><table><tr><th>' + esc(L('Request')) + '</th><th>' + esc(L('Status')) + '</th></tr>' + n.map(function (x) { return '<tr><td>' + esc(L(x.type)) + '<br><span class="hint">' + esc(x.ref) + '</span>' + (x.shown && x.screen ? '<br><span class="hint">On the board as ' + esc(x.screen) + '</span>' : '') + '</td><td>' + esc(L(x.status)) + (x.missing && x.missing.length && !/^(Met|Closed)$/.test(x.status) ? '<br><span class="hint">' + esc(L('Still to check')) + ': ' + esc(x.missing.map(L).join(', ')) + '</span>' : '') + '</td></tr>'; }).join('') + '</table></div>';
+      b.innerHTML = '<div data-illo="1" class="card"><h3>' + esc(L('My requests')) + '</h3>' + n.map(function (x) { return '<div class="mreq"><span class="mp" style="' + pic(x.type, 160, 160) + '"></span><span><b>' + esc(L(x.type)) + '</b> <span class="st s' + (x.status === 'Met' ? 3 : /New|Awaiting/i.test(x.status) ? 1 : 2) + '">' + esc(L(x.status)) + '</span><br><span class="hint">' + esc(x.ref) + '</span>' + (x.shown && x.screen ? '<br><span class="hint">On the board as ' + esc(x.screen) + '</span>' : '') + (x.missing && x.missing.length && !/^(Met|Closed)$/.test(x.status) ? '<br><span class="hint">' + esc(L('Still to check')) + ': ' + esc(x.missing.map(L).join(', ')) + '</span>' : '') + '</span></div>'; }).join('') + '</div>';
     }, function () {});
   }
   function sendHelp() {
@@ -626,6 +680,8 @@
   function paint() {
     var body = $('mcBody'); if (!body) return;
     Array.prototype.forEach.call(document.querySelectorAll('#mcSheet .tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tab); });
+    $('mcHero').style.backgroundImage = 'linear-gradient(180deg,rgba(43,28,66,.25),rgba(43,28,66,.88)),' + pic(tab, 1000, 520).replace('background-image:', '');
+    $('mcSheet').classList.toggle('steps', tab === 'need' && mode === 'easy');
     body.innerHTML = tab === 'need' ? needForm() : tab === 'help' ? helpForm() : boardView();
     wireChips(body); sent[tab] = false; touched = false; draftRestore();
     body.dir = tab === 'need' && /^(ar|ur)$/.test(lang) ? 'rtl' : 'ltr';
@@ -638,9 +694,9 @@
     if (!sh) {
       sh = document.createElement('div'); sh.id = 'mcSheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', 'Member Connector');
       sh.innerHTML = '<div class="top"><button type="button" id="mcClose">\u2039 Back</button><b>Member Connector</b></div><div class="wrap">' +
-        '<div class="verse">\u201CI will lift up mine eyes unto the hills, from whence cometh my help. My help cometh from the Lord.\u201D<b>Psalm 121:1\u20132</b></div>' +
+        '<div class="verse" id="mcHero">\u201CI will lift up mine eyes unto the hills, from whence cometh my help. My help cometh from the Lord.\u201D<b>Psalm 121:1\u20132</b></div>' +
         '<div class="tabs"><button type="button" data-t="need">I have a need</button><button type="button" data-t="help">I want to help</button><button type="button" data-t="board">Needs board</button></div>' +
-        '<div id="mcBody"></div></div>';
+        '<div id="mcBody"></div><p class="credit">Photos: Unsplash</p></div>';
       document.body.appendChild(sh);
       $('mcClose').addEventListener('click', close);
       var keep = function () { if (touched && !sent[tab]) draftSave(); };
@@ -666,7 +722,7 @@
     if (!board || !board.success) return 'Have a need, or want to help? Tap here. Real names are never shown.';
     var parts = ['Needs placed: ' + board.placed, 'In progress: ' + board.inProgress, 'Needs met: ' + board.met];
     TYPES.forEach(function (t) { var b = board.byType[t]; if (b && b.placed) parts.push(t + ': ' + b.placed + ' placed, ' + b.met + ' met'); });
-    ((board.lines) || []).filter(function (x) { return x.status !== 'Met'; }).slice(0, 5).forEach(function (x) { var o = other(x); parts.push([x.name, x.age ? (/^\d/.test(x.age) ? 'age ' : '') + x.age : '', x.place, x.type, x.amount ? money(x.amount, code(x.cur) || 'USD') + (o ? ' (' + o + ')' : '') : ''].filter(String).join(', ')); });
+    ((board.lines) || []).filter(function (x) { return x.status !== 'Met'; }).slice(0, 5).forEach(function (x) { var o = other(x); parts.push([x.name, who(x), x.place, x.type, x.amount ? money(x.amount, code(x.cur) || 'USD') + (o ? ' (' + o + ')' : '') : ''].filter(String).join(', ')); });
     parts.push('Tap to declare a need or offer help');
     return parts.join('   \u2022   ');
   }
