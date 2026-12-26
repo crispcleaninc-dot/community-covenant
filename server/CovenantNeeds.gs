@@ -7,7 +7,7 @@
  * "I have a need"   -> needSubmit   -> sheet "Covenant — Needs" (PRIVATE: team only)
  * "I want to help"  -> helperSubmit -> sheet "Covenant — Helpers" (PRIVATE: team only)
  * Public board      -> needsBoard   -> counts by type, plus (only when the member said yes) a line with a
- *                      random screen name, age, town, type and amount. Never a name, contact or story.
+ *                      random screen name, age range, country, type and amount. Never a name, contact or story.
  * Team page         -> teamNeeds / teamNeedUpdate (TEAM_PIN), plus teamHelpers.
  * Proof photos go to Drive folder "Covenant — Needs Proof" inside the app's root folder.
  * v2.0: MEMBERS ONLY TO ASK. The form can be filled out first; at Send the person joins or signs in.
@@ -21,7 +21,7 @@
  *   - Runs on the existing 5-minute covenantReplySweep timer (no new timer or permission).
  *   - Script property NEED_UPDATES = OFF pauses the daily member emails.
  * v3.0: SCREEN NAMES + VERIFY BEFORE HELP.
- *   - Board lines show a random screen name (like "Lily-4821"), age, location, amount and currency.
+ *   - Board lines show a random screen name (like "Lily-4821"), age range, country (never the town), amount and currency.
  *     Age comes from the date of birth on the member's account; under 18 shows only "Under 18".
  *   - Nobody can be approved, assigned or helped until the team has checked identity, location and the
  *     bill / proof of need. "Met" also needs proof the money went to the need (paid to provider or receipt).
@@ -173,7 +173,7 @@ function needSubmit(f, proof, voice) {
       proofUrl, ccnStr_(f.payee, 300), s ? 'yes' : 'no', status, '', '', new Date(), '', '', 0, 'on', new Date(),
       f.showBoard === true ? 'yes' : 'no', '', '', '', '', ccnLang_(f.lang), english, voiceUrl, ''].map(ccnCell_));
   } finally { lock.releaseLock(); }
-  CacheService.getScriptCache().remove('ccn:board');
+  CacheService.getScriptCache().remove('ccn:board5');
   f.english = english; f.voiceUrl = voiceUrl;
   if (status !== CCN.HOLD) ccnAlertTeam_(ref, name, email, phone, !!s, f, crisis);
   if (status === 'New') ccnMailRef_(ref, 'New');
@@ -214,9 +214,16 @@ function ccnAge_(d) {
   return a < 0 || a > 120 ? '' : a < 18 ? 'Under 18' : String(a);
 }
 /** Town / state and country only: anything with a number in it (street, unit, ZIP) is left out. */
-function ccnPlace_(city, country) {
-  return [city, country].map(function (x) { return String(x || '').split(',').map(function (y) { return y.replace(/\s*\b\d{4,}(-\d+)?\s*$/, '').trim(); }).filter(function (y) { return y && !/[\d@]/.test(y); }).join(', '); }).filter(String).join(', ').slice(0, 80);
+/** v5 (Dec 26 2026): the public board shows the COUNTRY only, never the town, state or county. Anything that is not a known country is left blank. */
+var CCN_COUNTRIES = 'Kenya|Uganda|Tanzania|Rwanda|Burundi|Ethiopia|Eritrea|Djibouti|Somalia|South Sudan|DR Congo|Congo|Cameroon|Gabon|Chad|Central African Republic|Equatorial Guinea|Nigeria|Ghana|Togo|Benin|Senegal|Mali|Niger|Burkina Faso|C\u00F4te d\u2019Ivoire|Guinea|Guinea-Bissau|Liberia|Sierra Leone|Gambia|Cape Verde|Mauritania|Zambia|Zimbabwe|Malawi|Mozambique|Madagascar|Mauritius|Botswana|Namibia|Lesotho|Eswatini|South Africa|Angola|Egypt|Morocco|Algeria|Tunisia|Libya|Sudan|United States|Canada|United Kingdom|Ireland|France|Belgium|Netherlands|Germany|Switzerland|Austria|Spain|Italy|Portugal|Greece|Poland|Ukraine|Romania|Sweden|Norway|Denmark|Finland|Haiti|Jamaica|Dominican Republic|Trinidad and Tobago|Barbados|Bahamas|Guyana|Cuba|Mexico|Guatemala|Honduras|El Salvador|Nicaragua|Costa Rica|Panama|Belize|Colombia|Venezuela|Peru|Ecuador|Bolivia|Paraguay|Uruguay|Chile|Brazil|Argentina|India|Pakistan|Bangladesh|Nepal|Sri Lanka|Myanmar|Thailand|Vietnam|Cambodia|Malaysia|Singapore|Indonesia|Philippines|China|Japan|South Korea|Jordan|Lebanon|Israel|Iraq|Turkey|Saudi Arabia|United Arab Emirates|Qatar|Kuwait|Oman|Yemen|Afghanistan|Australia|New Zealand|Fiji|Papua New Guinea'.split('|');
+function ccnPlace_(country) {
+  var k = function (x) { return String(x || '').toLowerCase().replace(/[^a-z\u00e0-\u00ff]/g, ''); };
+  var alias = { usa: 'United States', us: 'United States', america: 'United States', unitedstatesofamerica: 'United States', uk: 'United Kingdom', england: 'United Kingdom', scotland: 'United Kingdom', wales: 'United Kingdom', greatbritain: 'United Kingdom', drc: 'DR Congo', democraticrepublicofcongo: 'DR Congo', democraticrepublicofthecongo: 'DR Congo', ivorycoast: 'C\u00F4te d\u2019Ivoire', thegambia: 'Gambia', uae: 'United Arab Emirates' };
+  var hit = ''; [String(country || '')].concat(String(country || '').split(',')).forEach(function (x) { if (hit) return; var q = k(x); if (!q) return; hit = alias[q] || CCN_COUNTRIES.filter(function (c) { return k(c) === q; })[0] || ''; });
+  return hit;
 }
+/** v5: an age range ("40s"), never the exact age. */
+function ccnAgeBand_(a) { return /^\d+$/.test(a) ? (+a < 30 ? '18 to 29' : +a >= 80 ? '80 or older' : Math.floor(+a / 10) * 10 + 's') : a; }
 
 /* ======================= status emails (automatic) ======================= */
 function ccnLabel_(st) {
@@ -295,7 +302,7 @@ function ccnSweep_() {
         if (st === CCN.HOLD) {
           if (!ccxAccount_(email).verified.length) continue;
           sh.getRange(r, 24, 1, 2).setValues([['yes', 'New']]); sh.getRange(r, 28).setValue(now); sh.getRange(r, 33).setValue(now);
-          row[23] = 'yes'; row[24] = 'New'; CacheService.getScriptCache().remove('ccn:board');
+          row[23] = 'yes'; row[24] = 'New'; CacheService.getScriptCache().remove('ccn:board5');
           ccnAlertTeam_(row[0], row[2], email, row[4], true, { type: row[7], currency: row[9], amount: row[10], usd: row[11], due: row[12] instanceof Date ? ccxRowDate_(row[12]) : row[12], what: row[8], english: String(row[39] || ''), voiceUrl: String(row[40] || '') }, '');
           ccnMail_(sh, r, row, 'change'); continue;
         }
@@ -353,9 +360,9 @@ function helperSubmit(f) {
   return { success: true };
 }
 
-/** Public board: counts by type, plus lines (screen name, age, town, type, amount) for members who said yes. Cached 5 minutes. */
+/** Public board: counts by type, plus lines (screen name, age range, country, type, amount) for members who said yes. Cached 5 minutes. */
 function needsBoard() {
-  var c = CacheService.getScriptCache(), hit = c.get('ccn:board');
+  var c = CacheService.getScriptCache(), hit = c.get('ccn:board5');
   if (hit) return JSON.parse(hit);
   var v = ccnNeeds_().getDataRange().getValues(), by = {}, placed = 0, met = 0, progress = 0, recent = [], lines = [], dob = {};
   if (v.some(function (r, i) { return i && r[33] === 'yes'; })) getOrCreateUsersSheet_().getDataRange().getValues().forEach(function (u, i) { if (i && u[19] && ccxIsVer_(u[5])) dob[ccxNorm_(u[0])] = u[19]; });
@@ -366,13 +373,13 @@ function needsBoard() {
     if (st === 'Met') { met++; by[t].met++; } else if (st === 'Partly met' || st === 'Verified' || st === 'Assigned') progress++;
     var when = v[i][27] instanceof Date ? v[i][27] : (v[i][1] instanceof Date ? v[i][1] : null);
     recent.push({ type: t, met: st === 'Met', at: when ? when.toISOString() : '' });
-    if (v[i][33] === 'yes' && st !== 'URGENT') lines.push({ name: ccnScreen_(v[i][0]), age: ccnAge_(dob[ccxNorm_(v[i][3])]), place: ccnPlace_(v[i][6], v[i][5]), type: t,
+    if (v[i][33] === 'yes' && st !== 'URGENT') lines.push({ name: ccnScreen_(v[i][0]), age: ccnAgeBand_(ccnAge_(dob[ccxNorm_(v[i][3])])), place: ccnPlace_(v[i][5]), type: t,
       cur: String(v[i][9] || ''), amount: Number(v[i][10]) || 0, got: Number(v[i][25]) || 0, usd: Number(v[i][11]) || 0, checked: !ccnMissing_(v[i]).length,
       status: st === 'Met' ? 'Met' : st === 'Partly met' ? 'Partly met' : (st === 'Verified' || st === 'Assigned') ? 'In progress' : 'Placed' });
   }
   recent.sort(function (a, b) { return a.at < b.at ? 1 : -1; });
   var out = { success: true, placed: placed, met: met, inProgress: progress, byType: by, recent: recent.slice(0, 12), lines: lines.reverse().slice(0, 40), types: CCN.TYPES };
-  c.put('ccn:board', JSON.stringify(out), 300);
+  c.put('ccn:board5', JSON.stringify(out), 300);
   return out;
 }
 
@@ -409,13 +416,13 @@ function teamNeedUpdate(pin, ref, status, amountMet, note, helper, personal, che
   var miss = ccnMissing_(cur), msg = '';
   if (status !== old && /^(Verified|Assigned|Partly met|Met)$/.test(status) && miss.length) msg = 'Not yet: first check their ' + miss.join(', ') + ', and tick each box.';
   else if (status !== old && status === 'Met' && !cur[37]) msg = 'Not yet: tick "Money went to the need" after you pay the provider or see the receipt.';
-  if (msg) { CacheService.getScriptCache().remove('ccn:board'); return { success: false, checksSaved: true, message: msg }; }
+  if (msg) { CacheService.getScriptCache().remove('ccn:board5'); return { success: false, checksSaved: true, message: msg }; }
   if (status !== old) { sh.getRange(row, 25).setValue(status); sh.getRange(row, 33).setValue(new Date()); }
   if (helper) sh.getRange(row, 29).setValue(ccnCell_(helper));
   if (amountMet !== '' && amountMet != null) sh.getRange(row, 26).setValue(ccnNum_(amountMet));
   if (ccnStr_(note, 10)) { var had = String(cur[26] || ''); sh.getRange(row, 27).setValue(ccnCell_((had ? had + '\n' : '') + Utilities.formatDate(new Date(), 'America/New_York', 'MMM d') + ': ' + ccnStr_(note, 600))); }
   sh.getRange(row, 28).setValue(new Date());
-  CacheService.getScriptCache().remove('ccn:board');
+  CacheService.getScriptCache().remove('ccn:board5');
   var emailed = false, helperTold = false;
   if (old !== CCN.HOLD && (status !== old || personal)) emailed = ccnMailRef_(ref, status, personal);
   var hm = helper.match(/[^\s<>]+@[^\s<>]+\.[^\s<>]+/);
@@ -445,7 +452,7 @@ function teamNeedAdd(pin, f, by) {
       ccnStr_(f.currency, 12).toUpperCase(), ccnNum_(f.amount), '', ccnStr_(f.due, 20), '', '', '', '', ccnStr_(f.job, 200), '', ccnStr_(f.skills, 500), ccnStr_(f.prayer, 1000),
       '', ccnStr_(f.payee, 300), member ? 'yes' : 'no', status, '', '', new Date(), '', '', 0, 'on', new Date(), 'no', '', '', '', '', lang, english, '', by].map(ccnCell_));
   } finally { lock.releaseLock(); }
-  CacheService.getScriptCache().remove('ccn:board');
+  CacheService.getScriptCache().remove('ccn:board5');
   if (status === 'New') return { success: true, ref: ref, member: true, emailed: ccnMailRef_(ref, 'New') };
   if (status === 'URGENT') return { success: true, ref: ref, urgent: true };
   var link = ccxHome_() + '#connector-finish=' + ref + '.' + ccnInviteSig_(ref), T = function (x) { return ccnTr_(x, 'en', lang); }, sent = false;
