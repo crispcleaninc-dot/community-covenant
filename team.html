@@ -29,14 +29,28 @@
   input,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--field);font:inherit}
   textarea{min-height:90px} button{background:var(--plum);color:#fff;border:0;border-radius:22px;padding:10px 18px;font-weight:700;cursor:pointer;margin-top:8px}
   button.alt{background:var(--gold)} .err{color:#b3532f;margin:6px 0} .hint{color:#6b6280;font-size:.88em}
-  #login{max-width:380px;margin:60px auto}
+  #login{max-width:400px;margin:40px auto;padding:0 18px 20px;overflow:hidden;border:0;border-radius:22px;box-shadow:0 10px 30px rgba(55,43,78,.16)}
+  #login::before{content:"";display:block;height:170px;margin:0 -18px 14px;background:#372b4e url(https://images.unsplash.com/photo-1651372381086-9861c9c81db5?auto=format&fit=crop&q=70&w=800&h=340) center/cover}
+  #login button{width:100%;padding:14px}
+  /* v5 look (Dec 26 2026) */
+  .card{border-radius:20px;padding:16px;border-color:transparent;box-shadow:0 4px 18px rgba(55,43,78,.08)} h2{font-size:1.6em}
+  button{font-family:inherit;font-size:1em} header{gap:16px} @media(max-width:440px){#login{margin:24px 14px}}
+  .t{border-radius:16px;border-color:var(--border)} button{min-height:44px} input,select,textarea{font-size:16px}
+  button:focus-visible,input:focus,textarea:focus,select:focus,summary:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+  .fl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0} .fl button{margin:0;background:#fff;color:var(--plum);border:1px solid var(--border);padding:8px 14px} .fl button.on{background:var(--plum);color:#fff}
+  .nc{padding:0;overflow:hidden;cursor:default;margin-bottom:16px;color:var(--ink);font-size:16px} .nc .in{padding:14px}
+  .np{height:110px;background:#372b4e center/cover;position:relative;display:flex;align-items:flex-end;padding:10px 14px;color:#fff}
+  .np::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(43,28,66,.05) 20%,rgba(43,28,66,.88))} .np b{position:relative;font:600 1.45em "Cormorant Garamond",Georgia,serif}
+  .np .pill{position:absolute;top:10px;right:10px;font-size:.85em;padding:4px 12px}
+  .big{font-size:1.5em;font-weight:700;color:var(--plum)} .nc details{margin:8px 0;border:1px solid var(--border);border-radius:12px;padding:10px} .nc summary{font-weight:700;cursor:pointer} .nc dl{margin:8px 0 0} .nc dt{font-size:.85em;color:#6b6280} .nc dd{margin:0 0 8px;overflow-wrap:anywhere}
+  @media(min-width:801px){.wrap{grid-template-columns:460px 1fr}}
 </style>
 </head>
 <body>
 <header><h1>Community Covenant &mdash; Team Desk</h1><span><a href="app/music.html" style="color:#e9c983;font-weight:700;margin-right:14px">Our Music Catalog</a><span id="ver" class="hint" style="color:#c9a961"></span></span></header>
 <div id="login" class="card">
   <h2>Team sign-in</h2>
-  <p class="hint">Enter the team code (Script Property TEAM_PIN).</p>
+  <p class="hint">Enter the team code. Everyone on the team uses the same one.</p>
   <input id="pin" type="password" autocomplete="current-password" placeholder="Team code">
   <input id="tn" style="margin-top:8px" placeholder="Your name as members will see it (e.g. Sister Ciarne)">
   <div class="err" id="lerr"></div>
@@ -52,7 +66,7 @@
     <div class="card"><h2>Conversations</h2><div id="list" class="hint">Loading…</div>
       <button class="alt" onclick="refresh()">Refresh</button></div>
     <div class="card" id="mcCard" style="margin-top:14px"><h2>Member Connector</h2>
-      <div class="hint">Needs and helpers from the app. Private: only the team sees names, amounts and stories. The public board shows a screen name, age, town, type and amount only if the member said yes. Check identity, location and the bill before you approve; do not save pictures of anyone's ID. If a request is yours or a relative's, have someone else on the team check and approve it. Pay the provider directly when you can. Approve, Assign and Need met email the member by themselves; daily updates are automatic.</div>
+      <div class="hint">Needs and helpers from the app. Private: only the team sees names, amounts and stories. The public board shows a screen name, age range, country (never the town), type and amount only if the member said yes. Check identity, location and the bill before you approve; do not save pictures of anyone's ID. If a request is yours or a relative's, have someone else on the team check and approve it. Pay the provider directly when you can. Approve, Assign and Need met email the member by themselves; daily updates are automatic.</div>
       <div style="margin:6px 0"><button class="alt" onclick="mcLoad()">Refresh needs</button> <button class="alt" onclick="mcHelpers()">Show helpers</button> <button onclick="var a=document.getElementById('mcAdd');a.style.display=a.style.display==='none'?'block':'none'">Fill out for someone</button></div>
       <div id="mcAdd" style="display:none;border:1px solid var(--border);border-radius:10px;padding:10px;margin:8px 0">
         <b>Fill out a request for someone</b>
@@ -132,6 +146,8 @@
   /* Member Connector (Dec 25 2026, additive): review needs, set status, record amount met, notes; see helpers. */
   var MC_ST = ['New', 'Reviewing', 'Verified', 'Assigned', 'Partly met', 'Met', 'Closed', 'URGENT'];
   /* v2: one-tap approvals. Each change emails the member by itself; daily updates are automatic until Met or Closed. */
+  var MC_PIC = { 'Medical': '1536064479547-7ee40b74b807', 'Rent / housing': '1722487631997-cf1e0f92c2c4', 'Food': '1652262968340-b735524f9ae4', 'Utilities': '1763054759391-555f919e814b', 'School fees': '1503676260728-1c00da094a0b', 'Transport': '1641309664023-52a016965404', 'Loan / debt': '1611125832047-1d7ad1e8e48f', 'Funeral': '1523410917710-7a38d46c03a9', 'Work / income': '1612353318597-702ae55258cb', 'Other': '1447619297994-b829cc1ab44a' }, MC_G = 'All';
+  function mcShow(g) { MC_G = g; Array.prototype.forEach.call(document.querySelectorAll('#mcList .nc'), function (c) { c.style.display = g === 'All' || c.getAttribute('data-g') === g ? '' : 'none'; }); Array.prototype.forEach.call(document.querySelectorAll('#mcList .fl button'), function (b) { b.classList.toggle('on', b.getAttribute('data-g') === g); }); }
   function mcSteps(i, ref, st) {
     var b = function (to, t) { return '<button onclick="mcStep(' + i + ',\'' + ref + '\',\'' + to + '\')">' + t + '</button> '; };
     if (st === 'Awaiting sign-up') return '<div class="hint">Waiting for them to confirm their email. It moves to New by itself.</div>';
@@ -148,20 +164,24 @@
     var box = document.getElementById('mcList'); box.textContent = 'Loading…';
     google.script.run.withSuccessHandler(function (r) {
       var n = (r && r.needs) || [];
-      box.innerHTML = n.length ? n.map(function (x, i) {
-        var st = x['Status'] || 'New', hold = st === 'Awaiting sign-up';
-        return '<div class="t"><b>' + esc(x['Type of need']) + ' &mdash; ' + esc(x['Name']) +
-          (st === 'URGENT' ? '<span class="pill urg">URGENT</span>' : '<span class="pill new">' + esc(st) + '</span>') + (x['Signed in'] === 'yes' ? '<span class="pill ver">signed in</span>' : '') + '</b>' +
-          '<small>' + esc(x['Ref']) + (x.screen ? ' &middot; screen name ' + esc(x.screen) + (x['Show on board'] === 'yes' ? ' (on board)' : ' (not on board)') : '') + ' &middot; ' + when(x['Submitted']) + ' &middot; ' + esc(x['Email'] || '') + ' ' + esc(x['Phone / WhatsApp'] || '') + ' &middot; ' + esc(x['Country'] || '') + ' ' + esc(x['City / State'] || '') + '</small>' +
+      var grp = function (st) { return /^(Met|Closed)$/.test(st) ? 'Done' : /^(Verified|Assigned|Partly met)$/.test(st) ? 'In progress' : 'To review'; }, cnt = { 'To review': 0, 'In progress': 0, 'Done': 0 };
+      n.forEach(function (x) { cnt[grp(x['Status'] || 'New')]++; });
+      box.innerHTML = n.length ? '<div class="fl">' + ['All', 'To review', 'In progress', 'Done'].map(function (g) { return '<button type="button" data-g="' + g + '" onclick="mcShow(\'' + g + '\')">' + g + ' (' + (g === 'All' ? n.length : cnt[g]) + ')</button>'; }).join('') + '</div>' + n.map(function (x, i) {
+        var st = x['Status'] || 'New', hold = st === 'Awaiting sign-up', dd = function (k, v) { return String(v || '').trim() ? '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>' : ''; };
+        return '<div class="t nc" data-g="' + grp(st) + '"><div class="np" style="background-image:url(https://images.unsplash.com/photo-' + (MC_PIC[x['Type of need']] || MC_PIC.Other) + '?auto=format&fit=crop&q=70&w=900&h=260)"><b>' + esc(x['Type of need']) + '</b>' +
+          (st === 'URGENT' ? '<span class="pill urg">URGENT</span>' : '<span class="pill ' + (/^(Met|Verified|Assigned|Partly met)$/.test(st) ? 'ver' : 'new') + '">' + esc(st) + '</span>') + '</div><div class="in">' +
+          '<div class="big">' + (x['Amount'] ? esc(x['Currency']) + ' ' + esc(isFinite(x['Amount']) ? Number(x['Amount']).toLocaleString('en-US') : x['Amount']) : 'No amount given') + '</div>' + (x['Amount in US$ (their estimate)'] && !/^US\$?D?$/i.test(x['Currency']) ? '<small>about US$' + esc(x['Amount in US$ (their estimate)']) + '</small>' : '') +
+          '<div><b style="display:inline">' + esc(x['Name']) + '</b>' + (x['Signed in'] === 'yes' ? '<span class="pill ver">signed in</span>' : '') + (x['Due by'] ? ' &middot; due ' + esc(String(x['Due by']).slice(0, 10)) : '') + '</div>' +
+          (x['Amount met'] ? '<div><b style="display:inline">Amount met:</b> ' + esc(x['Amount met']) + '</div>' : '') +
           '<div style="white-space:pre-wrap;margin:6px 0">' + esc(x['What is needed']) + '</div>' +
           (x['In English (automatic)'] ? '<div style="white-space:pre-wrap;margin:6px 0;padding:8px;background:var(--field);border-radius:10px"><b>In English</b> (translated by a computer, may have mistakes)\n' + esc(x['In English (automatic)']) + '</div>' : '') +
           (x['Voice message'] ? '<div style="margin:6px 0"><a href="' + esc(x['Voice message']) + '" target="_blank" rel="noopener"><b>Listen to their voice message</b></a> <small>(please listen soon; nothing has checked it for danger)</small></div>' : '') +
           (x['Language'] && x['Language'] !== 'en' ? '<small>Their language: ' + esc(x['Language']) + '. What you write to them is translated for you.</small><br>' : '') + (x['Filled out by'] ? '<small>Filled out for them by ' + esc(x['Filled out by']) + '</small><br>' : '') +
-          '<small>Amount: ' + esc(x['Currency']) + ' ' + esc(x['Amount']) + (x['Amount in US$ (their estimate)'] ? ' (about US$' + esc(x['Amount in US$ (their estimate)']) + ')' : '') + ' &middot; Due: ' + esc(String(x['Due by']).slice(0, 10)) +
-          ' &middot; Grows: ' + esc(x['Grows if unpaid?']) + ' ' + esc(x['How it grows']) + '<br>Household: ' + esc(x['People in household']) + ' &middot; Income: ' + esc(x['Monthly income']) + ' &middot; Work: ' + esc(x['Work / job']) +
-          '<br>Already asked: ' + esc(x['Already asked (family, church, programs)']) + '<br>Skills: ' + esc(x['Skills / work they can do']) + ' &middot; Pay to: ' + esc(x['Who to pay (provider)']) +
-          '<br>Prayer: ' + esc(x['Prayer request']) + (x['Proof (bill/invoice photo)'] ? '<br><a href="' + esc(x['Proof (bill/invoice photo)']) + '" target="_blank" rel="noopener">See the bill / proof</a>' : '<br>No proof photo yet') +
-          (x['Team notes'] ? '<br><i>Notes:</i> ' + esc(x['Team notes']) : '') + (x['Amount met'] ? '<br><b>Amount met:</b> ' + esc(x['Amount met']) : '') + '</small>' +
+          (x['Proof (bill/invoice photo)'] ? '<div><a href="' + esc(x['Proof (bill/invoice photo)']) + '" target="_blank" rel="noopener"><b style="display:inline">See the bill / proof</b></a></div>' : '<div class="hint">No proof photo yet</div>') +
+          (x['Team notes'] ? '<div style="margin-top:6px"><i>Notes:</i> ' + esc(x['Team notes']) + '</div>' : '') +
+          '<details><summary>All their answers</summary><dl>' + dd('Reference', x['Ref']) + dd('Public board', x.screen ? x.screen + (x['Show on board'] === 'yes' ? ' (on board)' : ' (not on board)') : '') + dd('Sent', when(x['Submitted'])) + dd('Email', x['Email']) + dd('Phone / WhatsApp', x['Phone / WhatsApp']) +
+          dd('Where they live (private)', [x['City / State'], x['Country']].filter(Boolean).join(', ')) + dd('Pay to', x['Who to pay (provider)']) + dd('Grows if unpaid', [x['Grows if unpaid?'], x['How it grows']].filter(Boolean).join(', ')) + dd('People in household', x['People in household']) + dd('Monthly income', x['Monthly income']) + dd('Work', x['Work / job']) +
+          dd('Skills', x['Skills / work they can do']) + dd('Already asked', x['Already asked (family, church, programs)']) + dd('Prayer', x['Prayer request']) + '</dl></details>' +
           '<div class="hint" style="margin-top:6px">' + (x['Assigned to'] ? '<b>Helping:</b> ' + esc(x['Assigned to']) + '<br>' : '') + 'Emails sent to member: ' + esc(x['Emails sent'] || 0) + (x['Last emailed'] ? ', last ' + when(x['Last emailed']) : '') + (x['Daily emails'] === 'stopped' ? ' (they stopped daily updates)' : '') + '</div>' +
           '<input id="mcH' + i + '" list="mcL' + i + '" style="margin-top:6px" placeholder="Who is helping? Pick a match or type a name"' + (hold ? ' hidden' : '') + '><datalist id="mcL' + i + '">' + (x.matches || []).map(function (h) { return '<option value="' + esc(h.name + (h.email ? ' <' + h.email + '>' : '')) + '">' + esc(h.ways) + '</option>'; }).join('') + '</datalist>' +
           (hold ? '' : '<div class="hint">' + (x.matches || []).length + ' helper(s) offered this kind of help</div>') +
@@ -172,8 +192,9 @@
           mcSteps(i, esc(x['Ref']), st) +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><select id="mcS' + i + '" style="padding:8px;border-radius:10px;border:1px solid var(--border)">' + (hold ? [st].concat(MC_ST) : MC_ST).map(function (s) { return '<option' + (s === st ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
           '<input id="mcA' + i + '" placeholder="Amount met" style="width:120px"><input id="mcN' + i + '" placeholder="Note (what was done, who paid)" style="flex:1;min-width:160px">' +
-          '<button onclick="mcSave(' + i + ',\'' + esc(x['Ref']) + '\')">Save</button></div></div>';
+          '<button onclick="mcSave(' + i + ',\'' + esc(x['Ref']) + '\')">Save</button></div></div></div>';
       }).join('') : 'No needs yet.';
+      if (n.length) mcShow(MC_G);
     }).withFailureHandler(function (e) { box.textContent = e.message; }).teamNeeds(PIN);
   }
   function mcSave(i, ref) {
