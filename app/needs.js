@@ -11,6 +11,8 @@
  *  - Ticker          : a one-line scrolling board on the home screen ("Needs placed 12 · Needs met 5 · Medical · Rent ...").
  * Biblical frame shown in the sheet: Acts 4:35, Acts 6:3, 1 Tim 5:4,8, 2 Thess 3:10, 2 Cor 8:21, Psalm 121:1-2.
  * v2 (Dec 25 2026): fill out the need first; at Send the person joins (free) or signs in. Status emails follow automatically.
+ * v6 (Dec 27 2026): "Just talk to us": 4 taps (picture, voice, name and email, send); how-to video in sw/en/fr/es; links that open in a language
+ *                    (#connector-sw). The one-question-at-a-time way and the whole form are still there.
  * v5 (Dec 26 2026): the public board shows the country only (never the town) and an age range; new screens with pictures: photo header, photo tiles
  *                    for each kind of need, bill photo preview, needs shown as cards with "I can help with this". Nothing removed.
  * v4 (Dec 25 2026): 20 languages, one question at a time, voice message, and help from the team to fill it out.
@@ -46,6 +48,13 @@
     'Other languages': ['Lugha nyingine', 'Autres langues', 'Otros idiomas'],
     'How do you want to do this?': ['Ungependa kujaza vipi?', 'Comment voulez-vous faire ?', '\u00BFC\u00F3mo quiere hacerlo?'],
     'One question at a time (easiest)': ['Swali moja kwa wakati (rahisi zaidi)', 'Une question \u00E0 la fois (le plus facile)', 'Una pregunta a la vez (lo m\u00E1s f\u00E1cil)'],
+    'One question at a time': ['Swali moja kwa wakati', 'Une question \u00E0 la fois', 'Una pregunta a la vez'],
+    'Just talk to us (easiest)': ['Zungumza nasi (rahisi zaidi)', 'Parlez-nous (le plus facile)', 'H\u00E1blenos (lo m\u00E1s f\u00E1cil)'],
+    'Watch how to do it (1 minute)': ['Tazama jinsi ya kufanya (dakika 1)', 'Voir comment faire (1 minute)', 'Vea c\u00F3mo hacerlo (1 minuto)'],
+    'Tap the button and talk': ['Bonyeza kitufe na uzungumze', 'Appuyez sur le bouton et parlez', 'Toque el bot\u00F3n y hable'],
+    'Tell us these things, in any language:': ['Tuambie mambo haya, kwa lugha yoyote:', 'Dites-nous ces choses, dans n\u2019importe quelle langue :', 'D\u00EDganos estas cosas, en cualquier idioma:'],
+    'Or write it here': ['Au andika hapa', 'Ou \u00E9crivez ici', 'O escr\u00EDbalo aqu\u00ED'],
+    'If the microphone does not open, tap the three dots at the top and choose "Open in Chrome" or "Open in browser".': ['Maikrofoni isipofunguka, bonyeza nukta tatu juu kisha uchague "Open in Chrome" au "Open in browser".', 'Si le micro ne s\u2019ouvre pas, touchez les trois points en haut et choisissez \u00AB Open in Chrome \u00BB ou \u00AB Open in browser \u00BB.', 'Si el micr\u00F3fono no se abre, toque los tres puntos de arriba y elija "Open in Chrome" o "Open in browser".'],
     'See the whole form': ['Ona fomu yote', 'Voir tout le formulaire', 'Ver todo el formulario'],
     'I need someone to help me fill it out': ['Nahitaji mtu wa kunisaidia kujaza', 'J\u2019ai besoin d\u2019aide pour le remplir', 'Necesito que alguien me ayude a llenarlo'],
     'You can hand this phone to someone you trust, or a person on our team can fill it out for you. Send us these five things in a message:': ['Unaweza kumpa mtu unayemwamini simu hii, au mtu wa timu yetu akujazie. Tutumie mambo haya matano kwa ujumbe:', 'Vous pouvez donner ce t\u00E9l\u00E9phone \u00E0 une personne de confiance, ou quelqu\u2019un de notre \u00E9quipe peut le remplir pour vous. Envoyez-nous ces cinq choses dans un message :', 'Puede darle este tel\u00E9fono a alguien de confianza, o una persona de nuestro equipo puede llenarlo por usted. Env\u00EDenos estas cinco cosas en un mensaje:'],
@@ -238,7 +247,7 @@
     '#mcTicker .run{white-space:nowrap;overflow:hidden;padding:4px 0 9px}' +
     '#mcTicker .run span{display:inline-block;padding-left:100%;animation:mcScroll 28s linear infinite;font-size:.9em;color:#fff}' +
     '@keyframes mcScroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}' +
-    '@media (prefers-reduced-motion: reduce){#mcTicker .run span{animation:none;padding-left:12px;white-space:normal}}';
+    '@media (prefers-reduced-motion: reduce){#mcTicker .run span{animation:none;padding-left:12px;white-space:normal}#mcSheet #mnRec.rec{animation:none}}';
   css.textContent += /* v5 screens */
     '#mcSheet .wrap{padding-top:0}#mcSheet .verse{margin:0 -16px 0;border-radius:0 0 26px 26px;min-height:210px;box-sizing:border-box;padding:22px 20px 44px;display:flex;flex-direction:column;justify-content:flex-end;background-color:#3d2b56;background-size:cover;background-position:center;font-size:1.3em;text-shadow:0 1px 8px rgba(0,0,0,.55)}' +
     '#mcSheet .tabs{position:relative;margin:-28px 0 16px;background:#fffaf1;border-radius:18px;padding:5px;gap:4px;box-shadow:0 8px 24px rgba(61,43,86,.2)}#mcSheet .tabs button{border:0;background:none;min-height:50px;line-height:1.15}#mcSheet .tabs button.on{background:#3d2b56}' +
@@ -259,6 +268,8 @@
     '#mcSheet .nin{padding:14px 16px 16px}#mcSheet .nin .amt{font-size:1.6em;font-weight:700;color:#3d2b56;line-height:1.1}#mcSheet .who{margin-top:8px}#mcSheet .chk{margin-top:4px;color:#6b5c78;font-size:.92em}#mcSheet .chk.ok{color:#2f6b3f;font-weight:700}#mcSheet .bar{height:8px;border-radius:8px;background:#eadfca;overflow:hidden;margin:10px 0 4px}#mcSheet .bar i{display:block;height:100%;background:#c9a961}' +
     '#mcSheet .ican{width:100%;border:0;border-radius:999px;background:#3d2b56;color:#fff;font:inherit;font-weight:700;padding:13px;margin-top:12px;cursor:pointer}' +
     '#mcSheet .mreq{display:flex;gap:12px;padding:12px 0;border-top:1px solid #eadfca;line-height:1.45}#mcSheet .mp{flex:none;width:64px;height:64px;border-radius:14px;background:#3d2b56 center/cover}' +
+    '#mcSheet .way.first{background:#3d2b56;color:#fff;padding:20px 14px;font-size:1.2em}#mcSheet .way.first .wi{background:#c9a961}#mcSheet .way[data-w=easy]{background:#fff;color:#3d2b56}#mcSheet .way[data-w=easy] .wi{background:#f6efe2}#mcSheet #mnHowBox video{display:block;width:100%;max-height:78vh;border-radius:18px;background:#3d2b56;margin-top:10px}#mcSheet #mnWays{display:block;margin:0 auto}' +
+    '#mcSheet .talk .qpic{display:none}#mcSheet .talk [data-q=what].on{display:flex;flex-direction:column}#mcSheet .talk [data-q=what] .voice{order:1;margin:14px 0 6px}#mcSheet .talk [data-q=what] label,#mcSheet .talk [data-q=what] textarea{order:2}#mcSheet .talk #mnRec{background:#3d2b56;color:#fff;padding:24px 14px;font-size:1.3em}#mcSheet #mnRec.rec{background:#b3261e!important;border-color:#b3261e;color:#fff;animation:mcRec 1.2s ease-in-out infinite}@keyframes mcRec{50%{box-shadow:0 0 0 10px rgba(179,38,30,.2)}}#mcSheet .saybox{background:#f6efe2;border-radius:16px;padding:14px 16px;line-height:1.5}#mcSheet .saybox ol{margin:6px 0 0;padding-inline-start:22px}#mcSheet .saybox li{font-size:1.1em;font-weight:700;color:#3d2b56;margin:4px 0}#mcSheet .sentok #mnWays{display:none}' +
     '#mcSheet ul.how li{margin-bottom:8px}#mcSheet .credit{text-align:center;font-size:.8em;color:#6b5c78}' +
     '#mcSheet.steps #mnMine{display:none}#mcSheet #mnIntro h3{margin-top:18px}#mcSheet .sum{background:none}' +
     '@media(max-width:350px){#mcSheet #mhWays{grid-template-columns:1fr}}';
@@ -329,7 +340,9 @@
   }
   function intro() {
     return '<div data-illo="1" class="card" id="mnIntro">' + langBar() + '<h3>' + esc(L('How do you want to do this?')) + '</h3>' +
-      '<button type="button" class="way" data-w="easy"><span class="wi" aria-hidden="true">\uD83D\uDC47</span><span>' + esc(L('One question at a time (easiest)')) + '</span><span class="go2" aria-hidden="true">\u203A</span></button>' +
+      '<button type="button" class="way first" data-w="talk"><span class="wi" aria-hidden="true">\uD83C\uDFA4</span><span>' + esc(L('Just talk to us (easiest)')) + '</span><span class="go2" aria-hidden="true">\u203A</span></button>' +
+      '<button type="button" class="way" id="mnHow" hidden><span class="wi" aria-hidden="true">\u25B6\uFE0F</span><span>' + esc(L('Watch how to do it (1 minute)')) + '</span><span class="go2" aria-hidden="true">\u203A</span></button><div id="mnHowBox" hidden></div>' +
+      '<button type="button" class="way" data-w="easy"><span class="wi" aria-hidden="true">\uD83D\uDC47</span><span>' + esc(L('One question at a time')) + '</span><span class="go2" aria-hidden="true">\u203A</span></button>' +
       '<button type="button" class="way" data-w="full"><span class="wi" aria-hidden="true">\uD83D\uDCC4</span><span>' + esc(L('See the whole form')) + '</span><span class="go2" aria-hidden="true">\u203A</span></button>' +
       '<button type="button" class="way" data-w="help"><span class="wi" aria-hidden="true">\uD83E\uDD1D</span><span>' + esc(L('I need someone to help me fill it out')) + '</span><span class="go2" aria-hidden="true">\u203A</span></button>' +
       '<div id="mnAskHelp" hidden><p>' + esc(L('You can hand this phone to someone you trust, or a person on our team can fill it out for you. Send us these five things in a message:')) + '</p><ol>' +
@@ -339,15 +352,15 @@
   function needForm() {
     var u = user() || {}, T = function (s) { return esc(L(s)); };
     var txt = function (id, extra) { return '<input type="text" id="' + id + '"' + (extra || '') + '>'; }, num = function (id, extra) { return '<input type="number" id="' + id + '" inputmode="decimal" min="0" step="any"' + (extra || '') + '>'; };
-    return '<div id="mnMine"></div>' + (mode ? '' : intro()) + '<div data-illo="1" class="card' + (mode === 'easy' ? ' easy' : '') + '" id="mnCard"' + (mode ? '' : ' hidden') + '>' + (mode ? langBar() : '') +
+    return '<div id="mnMine"></div>' + (mode ? '' : intro()) + '<div data-illo="1" class="card' + (mode === 'easy' ? ' easy' : '') + (talk ? ' talk' : '') + '" id="mnCard"' + (mode ? '' : ' hidden') + '>' + (mode ? langBar() : '') +
       '<div class="prog"><i></i></div><div class="count" id="mnCount"></div><div class="fullonly"><h3>' + T('I have a need') + '</h3>' +
       '<div class="hint">' + T('Tell us exactly what is needed so we can pray, look for help where you live, and, when we can, pay the bill straight to the provider. Only the Community Covenant team sees these answers. The public board never shows your name, contact details or story.') + '</div>' +
       '<div class="hint" style="margin-top:8px">' + T('Before you can receive help, the team must check who you are, where you live, and the bill or other proof of the need. When help comes, we pay the provider directly when possible, or ask for the receipt. Please do not upload a picture of your ID here.') + '</div>' +
       '<div class="hint" style="margin-top:8px"><b>' + T('Fill this out first. When you press Send, you will join Community Covenant (free) or sign in, so we can email you a status update every day.') + '</b> ' + T('Your answers stay on this phone while you type. You can stop and come back.') + '</div></div>' +
       q('where', 'Where do you live?', row('mnCountry', 'Country', txt('mnCountry', ' autocomplete="country-name" list="mnCountries"')) + '<datalist id="mnCountries">' + Object.keys(COUNTRY).sort().map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' + row('mnCity', 'City / State / County', txt('mnCity'))) +
       q('type', 'What do you need help with?', '<label class="fullonly">' + T('What kind of need?') + '</label>' + chips('mnType', TYPES, false, ICON)) +
-      q('what', 'Tell us what happened', row('mnWhat', 'What exactly is needed?', '<textarea id="mnWhat" placeholder="' + T('Example: my mum needs treatment at the county hospital') + '"></textarea>') +
-        '<div class="voice"><button type="button" id="mnRec">\uD83C\uDFA4 ' + T('Record my voice') + '</button><input type="file" id="mnVoiceFile" accept="audio/*" hidden><div id="mnVoice" role="status"></div></div>', 'Write a few words, or record your voice. Use any language.') +
+      q('what', talk ? 'Tap the button and talk' : 'Tell us what happened', (talk ? '<div class="saybox"><b>' + T('Tell us these things, in any language:') + '</b><ol>' + ['What you need', 'How much money, and by what date', 'Who must be paid', 'Your country and town'].map(function (x) { return '<li>' + T(x) + '</li>'; }).join('') + '</ol>' + (/FBAN|FBAV|FB_IAB|Messenger|Instagram/i.test(navigator.userAgent) ? '<p class="hint">' + T('If the microphone does not open, tap the three dots at the top and choose "Open in Chrome" or "Open in browser".') + '</p>' : '') + '</div>' : '') + row('mnWhat', talk ? 'Or write it here' : 'What exactly is needed?', '<textarea id="mnWhat" placeholder="' + T('Example: my mum needs treatment at the county hospital') + '"></textarea>') +
+        '<div class="voice"><button type="button" id="mnRec">\uD83C\uDFA4 ' + T('Record my voice') + '</button><input type="file" id="mnVoiceFile" accept="audio/*" hidden><div id="mnVoice" role="status"></div></div>', talk ? '' : 'Write a few words, or record your voice. Use any language.') +
       q('amount', 'How much money is needed?', '<div class="two"><div>' + row('mnCur', 'Currency', txt('mnCur', ' placeholder="KES, USD, NGN\u2026" maxlength="8"')) + '</div><div>' + row('mnAmt', 'Exact amount', num('mnAmt')) + '</div></div>') +
       q('usd', '', row('mnUsd', 'About how much in US dollars? (if you know)', num('mnUsd'))) +
       q('due', 'When must it be paid?', row('mnDue', 'When is it due?', '<input type="date" id="mnDue">')) +
@@ -362,11 +375,12 @@
         '<label class="agree"><input type="checkbox" id="mnBoard"><span><b>' + T('Show my need on the public board.') + '</b> ' + T('People will see a random screen name (like Lily-4821), my age range (like 30s), my country only, the type of need and the amount. Never my name or my town. If you leave this empty, only the count goes up.') + '</span></label></div>' +
         '<button type="button" class="go" id="mnGo">' + T('Send my need to the team') + '</button><div class="out" id="mnOut" role="status"></div>') +
       '<div class="nav"><button type="button" id="mnBack">\u2039 ' + T('Back') + '</button><button type="button" id="mnSkip">' + T('Skip') + '</button><button type="button" id="mnNext">' + T('Next') + ' \u203A</button></div><div id="mnStepMsg" class="out" role="status"></div>' +
-      '<button type="button" class="lnk" id="mnMode">' + T(mode === 'easy' ? 'See the whole form' : 'One question at a time (easiest)') + '</button></div>';
+      '<button type="button" class="lnk" id="mnMode">' + T(mode === 'easy' && !talk ? 'See the whole form' : 'One question at a time') + '</button><button type="button" class="lnk" id="mnWays">' + T('How do you want to do this?') + '</button></div>';
   }
 
   /* ---------- easy way: the same form, one question on the screen at a time ---------- */
-  var mode = '', step = 0, voice = '', STEPS = ['where', 'type', 'what', 'amount', 'due', 'payee', 'me', 'work', 'send'], CANSKIP = { where: 1, amount: 1, due: 1, payee: 1, work: 1 };
+  var mode = '', step = 0, voice = '', talk = false, ALL = ['where', 'type', 'what', 'amount', 'due', 'payee', 'me', 'work', 'send'], TALK = ['type', 'what', 'me', 'send'], STEPS = ALL, CANSKIP = { where: 1, amount: 1, due: 1, payee: 1, work: 1 };
+  function useMode(m) { talk = m === 'talk'; mode = talk ? 'easy' : m; STEPS = talk ? TALK : ALL; }
   function goStep(name) { if (mode !== 'easy') return; var i = STEPS.indexOf(name); if (i >= 0) { step = i; showStep(); } }
   function showStep() {
     var card = $('mnCard'); if (!card || mode !== 'easy') return; var name = STEPS[step];
@@ -383,7 +397,7 @@
   function summary() {
     var rows = [['where', [v('mnCity'), v('mnCountry')].filter(String).join(', ')], ['type', picked('mnType').map(L).join('')], ['what', v('mnWhat') + (voice ? (v('mnWhat') ? ' \u00B7 ' : '') + '\uD83C\uDFA4 ' + L('Voice message added') : '')], ['amount', v('mnAmt') ? v('mnCur') + ' ' + v('mnAmt') : ''], ['due', v('mnDue')], ['payee', v('mnPayee')], ['me', [v('mnName'), v('mnEmail'), v('mnPhone')].filter(String).join(' \u00B7 ')]];
     var ask = { where: 'Where do you live?', type: 'What do you need help with?', what: 'What exactly is needed?', amount: 'How much money is needed?', due: 'When must it be paid?', payee: 'Who must be paid?', me: 'Who are you?' };
-    $('mnSum').innerHTML = mode === 'easy' ? rows.map(function (r) { return '<button type="button" class="sum" data-s="' + r[0] + '"><small>' + esc(L(ask[r[0]])) + '</small><span>' + (esc(r[1]) || '\u2014') + '</span><i>' + esc(L('change')) + '</i></button>'; }).join('') : '';
+    $('mnSum').innerHTML = mode === 'easy' ? rows.filter(function (r) { return STEPS.indexOf(r[0]) >= 0; }).map(function (r) { return '<button type="button" class="sum" data-s="' + r[0] + '"><small>' + esc(L(ask[r[0]])) + '</small><span>' + (esc(r[1]) || '\u2014') + '</span><i>' + esc(L('change')) + '</i></button>'; }).join('') : '';
   }
   function nextStep(skip) {
     var name = STEPS[step], m = '';
@@ -397,7 +411,8 @@
     if (step < STEPS.length - 1) { step++; showStep(); }
   }
   function setMode(m) {
-    if (touched) draftSave(); mode = m; var s = 0; try { s = Number(localStorage.getItem('ccNeedStep')) || 0; localStorage.setItem('ccNeedMode', m); } catch (e) {}
+    if (touched) draftSave(); var s = 0; try { if (localStorage.getItem('ccNeedMode') === m) s = Number(localStorage.getItem('ccNeedStep')) || 0; localStorage.setItem('ccNeedMode', m); } catch (e) {}
+    useMode(m);
     step = draftAll().need ? Math.min(s, STEPS.length - 1) : 0; paint();
   }
   /* ---------- voice message (1 minute, goes to the team; kept on this phone with the answers until sent) ---------- */
@@ -408,6 +423,7 @@
     var b = $('mnVoice'); if (!b) return;
     b.innerHTML = (msg ? '<p>' + esc(L(msg)) + '</p>' : '') + (voice ? '<audio controls src="' + voice + '"></audio><button type="button" class="lnk" id="mnVoiceDel">' + esc(L('Delete recording')) + '</button>' : '');
     if ($('mnVoiceDel')) $('mnVoiceDel').addEventListener('click', function () { voice = ''; voiceKeep(); voiceShow(''); });
+    if ($('mnRec')) $('mnRec').classList.toggle('rec', !!recNow);
     if ($('mnRec')) $('mnRec').textContent = recNow ? '\u23F9 ' + L('Stop recording') : '\uD83C\uDFA4 ' + L('Record my voice');
   }
   function voiceSet(blob) {
@@ -434,6 +450,7 @@
       b.hidden = false; b.onclick = function () { var s = b.closest('.q'), t = [s.querySelector('.ask').firstChild.textContent].concat(Array.prototype.map.call(s.querySelectorAll('.askhelp,label:not(.fullonly):not(.agree)'), function (x) { return x.textContent; })).join('. '), sp = new SpeechSynthesisUtterance(t); sp.voice = vo; sp.lang = vo.lang; sp.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(sp); };
     });
   }
+  function howLang() { return /^(sw|fr|es)$/.test(lang) ? lang : 'en'; }
   function billPic() { /* show the bill photo they picked, so they can see it is the right one */
     var f = ($('mnProof').files || [])[0], up = $('mnUp'), pv = up.querySelector('.pv');
     up.classList.toggle('has', !!f); $('mnUpDel').hidden = !f; pv.style.backgroundImage = '';
@@ -447,8 +464,12 @@
       var l = this.value, m = $('mnLangMsg'); m.textContent = '\u2026'; if (touched) draftSave();
       setLang(l, function (ok) { if (ok) { labels(); paint(); } else { m.textContent = 'This language is not ready right now. Please try again or choose another.'; $('mnLang').value = lang; } });
     });
-    Array.prototype.forEach.call(body.querySelectorAll('.way'), function (b) { b.addEventListener('click', function () { var w = b.getAttribute('data-w'); if (w === 'help') { $('mnAskHelp').hidden = !$('mnAskHelp').hidden; return; } setMode(w); }); });
-    $('mnMode').addEventListener('click', function () { setMode(mode === 'easy' ? 'full' : 'easy'); });
+    Array.prototype.forEach.call(body.querySelectorAll('.way[data-w]'), function (b) { b.addEventListener('click', function () { var w = b.getAttribute('data-w'); if (w === 'help') { $('mnAskHelp').hidden = !$('mnAskHelp').hidden; return; } setMode(w); }); });
+    $('mnMode').addEventListener('click', function () { setMode(mode === 'easy' && !talk ? 'full' : 'easy'); });
+    $('mnWays').addEventListener('click', function () { if (touched) draftSave(); useMode(''); paint(); $('mcSheet').scrollTop = 0; });
+    $('mnType').addEventListener('click', function (e) { if (talk && STEPS[step] === 'type' && e.target.closest('button') && picked('mnType').length) setTimeout(function () { if (STEPS[step] === 'type') nextStep(false); }, 350); });
+    if ($('mnHow')) fetch('../assets/video/connector-how-' + howLang() + '.mp4', { method: 'HEAD' }).then(function (r) { if (r.ok && $('mnHow')) $('mnHow').hidden = false; }).catch(function () {}); /* only when the video can play */
+    if ($('mnHow')) $('mnHow').addEventListener('click', function () { var b = $('mnHowBox'); b.hidden = !b.hidden; b.innerHTML = b.hidden ? '' : '<video controls autoplay playsinline preload="metadata" poster="../assets/video/connector-how-' + howLang() + '.jpg" src="../assets/video/connector-how-' + howLang() + '.mp4"></video>'; });
     $('mnNext').addEventListener('click', function () { nextStep(false); }); $('mnSkip').addEventListener('click', function () { nextStep(true); });
     $('mnBack').addEventListener('click', function () { if (step) { step--; showStep(); } });
     $('mnSum').addEventListener('click', function (e) { var b = e.target.closest('.sum'); if (b) goStep(b.getAttribute('data-s')); });
@@ -599,7 +620,7 @@
   }
   /* link from a team-entered request: #connector-finish=REF.CODE */
   function finish(ref, sig) {
-    mode = 'easy'; step = STEPS.length - 1; tab = 'need'; open('need'); $('mnCard').classList.add('sentok'); $('mnGo').style.display = 'none';
+    useMode('easy'); step = STEPS.length - 1; tab = 'need'; open('need'); $('mnCard').classList.add('sentok'); $('mnGo').style.display = 'none';
     var out = $('mnOut'); out.textContent = '\u2026';
     run('needInvite', [ref, sig], function (r) {
       if (!r || !r.success) { out.textContent = L('This link is not valid anymore.'); return; }
@@ -708,7 +729,7 @@
       sh.querySelector('.tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { if (touched) keep(); tab = b.getAttribute('data-t'); paint(); sh.scrollTop = 0; } });
     }
     if (t) tab = t; labels(); micLang();
-    if (!mode && draftAll().need) { try { mode = localStorage.getItem('ccNeedMode') || 'full'; step = Math.min(Number(localStorage.getItem('ccNeedStep')) || 0, STEPS.length - 1); } catch (e) {} }
+    if (!mode && !fresh && draftAll().need) { try { useMode(localStorage.getItem('ccNeedMode') || 'full'); step = Math.min(Number(localStorage.getItem('ccNeedStep')) || 0, STEPS.length - 1); } catch (e) {} }
     var was = sh.classList.contains('on');
     sh.classList.add('on'); sh.scrollTop = 0; paint();
     /* phone Back closes this sheet instead of leaving the app */
@@ -746,7 +767,10 @@
     return true;
   }
   window.ccConnector = { open: open, close: close, refresh: loadBoard };
+  var fresh = false; /* a language link (#connector-sw) always starts at the choices, in that language; saved answers are kept */
   function fromLink() {
+    var ln = /^#connector-(zh-CN|[a-z]{2})$/i.exec(location.hash || ''), want = ln && LANGS.map(function (x) { return x[0]; }).filter(function (x) { return x.toLowerCase() === ln[1].toLowerCase(); })[0];
+    if (want) { fresh = true; return setTimeout(function () { var go = function () { open('need'); fresh = false; }; if (want === lang) go(); else setLang(want, go); }, 700); }
     var fin = /^#connector-finish=([\w-]+)\.([\w-]+)$/.exec(location.hash || ''); if (fin) return setTimeout(function () { finish(fin[1], fin[2]); }, 700);
     if (/connector|need/i.test(location.hash || '')) setTimeout(function () { open(/help/i.test(location.hash) ? 'help' : /board/i.test(location.hash) ? 'board' : 'need'); }, 700); }
   function boot() {
