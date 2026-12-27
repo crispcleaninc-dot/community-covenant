@@ -1,5 +1,5 @@
 {
- "about": "Stream-safe music for Community Covenant Live mode: Community Covenant originals only. Dec 27 2026: all Kevin MacLeod tracks taken out of rotation at her request after his songs drew YouTube copyright claims (the old Settling Mix had two of his pieces, so it is out too). Files are still in this folder but nothing plays them.",
+ "about": "Stream-safe music for Community Covenant Live mode: Community Covenant originals only. Dec 27 2026: all Kevin MacLeod tracks taken out of rotation at her request after his songs drew YouTube copyright claims (the old Settling Mix had two of his pieces, so it is out too). Dec 27 2026: she approved deleting the 38 files; they were deleted.",
  "tracks": [
   {
    "title": "Flute, Hand Drum, Birds and Wind",
@@ -18,45 +18,5 @@
    "credit": "Community Covenant original"
   }
  ],
- "resting": [],
- "removed_kevin_macleod": [
-  "settling-mix.mp3",
-  "angel-share.mp3",
-  "adding-the-sun.mp3",
-  "heart-of-nowhere.mp3",
-  "bumba-crossing.mp3",
-  "perspectives.mp3",
-  "cipher.mp3",
-  "smooth-lovin.mp3",
-  "clean-soul.mp3",
-  "slow-jam.mp3",
-  "funky-chunk.mp3",
-  "ancient-rite.mp3",
-  "gregorian-chant.mp3",
-  "ether-vox.mp3",
-  "immersed.mp3",
-  "kumasi-groove.mp3",
-  "savannah-sketch.mp3",
-  "deuces.mp3",
-  "fresh-air.mp3",
-  "canon-in-d-for-two-harps.mp3",
-  "mana-two-part-1.mp3",
-  "string-impromptu-number-1.mp3",
-  "that-zen-moment.mp3",
-  "bittersweet.mp3",
-  "almost-new.mp3",
-  "montauk-point.mp3",
-  "tafi-maradi-no-voice.mp3",
-  "allada.mp3",
-  "basic-implosion.mp3",
-  "galactic-rap.mp3",
-  "laser-groove.mp3",
-  "gonna-start.mp3",
-  "happy-bee.mp3",
-  "motivator.mp3",
-  "wallpaper.mp3",
-  "super-friendly.mp3",
-  "carefree.mp3",
-  "carpe-diem.mp3"
- ]
+ "resting": []
 }
