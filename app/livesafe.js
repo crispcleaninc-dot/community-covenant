@@ -2,8 +2,8 @@
  * Turn it on before going live (screen share on Facebook or YouTube). While it is on, the music player plays only
  * tracks that are cleared for streaming on any platform, instead of the regular gospel playlist (commercial songs,
  * which Facebook and YouTube can mute or block on a live). Turn it off and the regular playlist comes back.
- * Music: Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0
- * (https://creativecommons.org/licenses/by/4.0/). The credit shows under each song while it plays.
+ * Music: Community Covenant originals only (Dec 27 2026: Kevin MacLeod tracks taken out after YouTube claims).
+ * The credit shows under each song while it plays.
  * The setting is saved on this device. Nothing in the regular playlist is changed or removed.
  * Dec 11 2026 (additive):
  *  - Screen off / app in the background: YouTube can't play there, so while gospel music is on the app switches to
